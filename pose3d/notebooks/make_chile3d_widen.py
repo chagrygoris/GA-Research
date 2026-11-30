@@ -162,6 +162,9 @@ def build_widen(n=36000, m=9000, t0=9, step=4, gate=3.0, tbase=5, etr=6750, eva=
         f"if not resume:   # first session: start from the bottom-first run's last checkpoint\n"
         f"    resume = sorted(glob.glob('/kaggle/input/**/{init_run}_resume.pth', recursive=True))\n"
         f"    assert resume, 'widen: the bottom-first checkpoint {init_run}_resume.pth is not attached'\n")
+    # the attached bottom-first kernel's output also holds a copy of the code: take the snapshot from datasets only
+    sub("markers = glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True)\n",
+        "markers = [m for m in glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True) if '/kaggle/input/notebooks/' not in m]\n")
     t = "".join(cells[2]["source"]); k = "apply_chile3d('/kaggle/working/GA-Research/pose3d')"
     assert t.count(k) == 1; cells[2]["source"] = t.replace(k, k + WIDEN_PATCH)
     new = name.replace("chile3d_pyr7", f"chile3d_pyr7_widen_s{step:g}_g{gate:g}")
