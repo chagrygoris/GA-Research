@@ -823,8 +823,18 @@ bug is fixed in all three gate runners (`make_chile3d_bottomfirst.py`, `make_chi
 * The median is the full rotation error (axis direction and turn), so where it is about 1 degree the tilt is resolved
   too.
 
+**Follow-up (2026-11-30): 115 more epochs on tilts up to 13 degrees, scored on held-out tilts up to 9 degrees.** The first
+widening run (kernel v3) carried the same validation bug: its gate widened once, from 9 to 13 degrees after epoch 67,
+and then could never open again, because validation kept drawing tilts up to 9 degrees only. It therefore trained for
+115 epochs (776k images) on tilts uniform in [0, 13] degrees and was scored every epoch on held-out views with tilt up to
+9 degrees (`results/chile3d_pyr7_widen_v3_stuck.json`). Final 32-sample evaluation: median 0.45 degrees, acc@15 0.9995,
+acc@30 1.00 (tilt <= 5: 0.43). Per-epoch medians, mean of the last 10 epochs: 0.76 (tilt <= 5) and 0.88 (tilt 5-9);
+single epochs are noisy (0.4-2 degrees overall). So the turn holds on held-out tilts up to 9 degrees for the rest of
+the run. Larger tilts were not scored. The run then crashed in the per-class table, which looks up shape names for
+the class labels (here tilt bins); fixed for the corrected run.
+
 Limits: one seed; the tilted-view number is a single epoch; the transfer to tilted views without any training on them
-was not measured. Next: the widening run (`notebooks/make_chile3d_widen.py`), which widens the tilt limit by 4 degrees
+was not measured. Next: the corrected widening run (`notebooks/make_chile3d_widen.py`, awaiting approval), which widens the tilt limit by 4 degrees
 whenever the newest 4-degree bin and the overall median are below 3 degrees, with per-bin medians every epoch.
 
 ## Conclusion

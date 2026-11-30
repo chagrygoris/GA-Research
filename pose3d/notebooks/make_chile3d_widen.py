@@ -135,6 +135,9 @@ def apply_widen(root):
          "                if getattr(_d, 'curriculum', None) is not None:\n"
          "                    _d.curriculum_T[0] = _new\n"
          "        if run is not None:\n            run.log(metrics)\n        scheduler.step()\n")
+    # final per-class table: the classes are tilt bins here, not shapes (v3 crashed on SHAPE_SETS[set][1])
+    edit(f, "                        else SHAPE_SETS[cfg.data.symsol_set][c] if cfg.run.dataset in (\"symsol\", \"symsol_points\")\n",
+         "                        else (SHAPE_SETS[cfg.data.symsol_set][c] if c < len(SHAPE_SETS[cfg.data.symsol_set]) and not __import__('os').environ.get('POSE3D_WIDEN') else f'tiltbin{c}') if cfg.run.dataset in (\"symsol\", \"symsol_points\")\n")
     f = os.path.join(root, "pose3d", "engine/resume.py")
     edit(f, "               (\"run\", \"path_to_datasets\"), (\"data\", \"num_workers\")}\n",
          "               (\"run\", \"path_to_datasets\"), (\"data\", \"num_workers\"),\n"
