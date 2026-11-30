@@ -86,9 +86,11 @@ resolve the turn guesses and has median error about 90/n degrees (the "guessing 
 * **A 7-gonal prism instead of the pyramid** (3D poses, D7, same recipe, 1 seed): guessing level, 13.47 degrees;
   the axis is learned later (epoch 41 against 24-25), the turn not at all, although it is visible from most
   directions (`figures/cosdir_chile3d_prism7.png`).
-* **Bottom views first, then tilts up to 5 degrees (3D 7-gonal pyramid, 1 seed)**: LEARNED. Exact bottom views
-  broke through at 230k images; after the switch to tilts in [0, 5] degrees the median fell to 0.52 degrees (acc@15 1.00),
-  where the gated curriculum from scratch stayed at the guessing level (`figures/cosdir_chile3d_bottomfirst.png`).
+* **Bottom views first, then tilts up to 5 degrees (3D 7-gonal pyramid, 1 seed)**: LEARNED on bottom views (break-
+  through at 230k images; 0.52 degrees on bottom views after training on tilts 0-5). On held-out tilted views, after one
+  more epoch on tilts 0-9: about 1 degree (0.93 for tilt <= 5, 1.06 for 5-9), where the gated curriculum from scratch
+  stayed at the guessing level. (A DDP bug kept this run's validation on bottom views; fixed.)
+  (`figures/cosdir_chile3d_bottomfirst.png`).
 * Not explained: why identical runs break through at such different epochs (the toy model's seeds agree).
 
 ## Bugs fixed along the way

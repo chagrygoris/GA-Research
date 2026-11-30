@@ -1,5 +1,5 @@
 {
- "note": "Bottom-first curriculum on the 3D SYMSOL-CHILE 7-gonal pyramid (C7), seed 0, kernel arynabiaroza/chile3d-pyr7-bottomfirst-t5-e66-t4x2. Cosine GATr (ImageNet ResNet-50, 14x14 map, nside 8, s_h 100, constant lr), 2xT4, 66 epochs x 13,500 draws. Stage A: 4,500 exact bottom views (R = Rz(theta)); stage B (from the epoch after the stage-A validation median fell below 3 deg): 9,000 views with tilt uniform on [0, 5] deg. mre = per-epoch validation median (deg) on 1,000 views of the current stage. Final evaluation (32 samples) on stage-B validation views.",
+ "note": "Bottom-first curriculum on the 3D SYMSOL-CHILE 7-gonal pyramid (C7), seed 0, kernel arynabiaroza/chile3d-pyr7-bottomfirst-t5-e66-t4x2. Cosine GATr (ImageNet ResNet-50, 14x14 map, nside 8, s_h 100, constant lr), 2xT4, 66 epochs x 13,500 draws. Stage A: 4,500 exact bottom views (R = Rz(theta)); stage B (from the epoch after the stage-A validation median fell below 3 deg): 9,000 views with tilt uniform on [0, 5] deg. mre = per-epoch validation median (deg) on 1,000 views of the current stage. Final evaluation (32 samples) on stage-B validation views. CORRECTION 2026-11-30: validation stayed on stage-A (exact bottom) views for the whole run, including the final evaluation (DDP Subset bug); only training switched to stage B. Held-out tilted views, first epoch of the widening run (epoch 67, training on tilt <= 9): overall 0.982, tilt <= 5: 0.93, tilt (5, 9]: 1.06.",
  "images_per_epoch": 13500,
  "switch_epoch": 17,
  "mre": [
@@ -140,5 +140,11 @@
  ],
  "final_32sample_median": 0.5158621072769165,
  "acc15": 1.0,
- "acc30": 1.0
+ "acc30": 1.0,
+ "validation_views": "exact bottom views (all epochs)",
+ "tilted_heldout_epoch67": {
+  "overall": 0.9823800325393677,
+  "tilt_le5": 0.93,
+  "tilt_5_9": 1.06
+ }
 }
