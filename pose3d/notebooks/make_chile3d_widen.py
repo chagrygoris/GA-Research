@@ -27,6 +27,7 @@ usage: python make_chile3d_widen.py N M T0 STEP GATE T_BASE E_TRAIN E_VAL EPOCHS
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_chile3d_runner import build
+from make_pascal_cosdir_runner import RESUME_FIX   # the saved CPU RNG state comes back on the GPU (map_location=cuda); move it to the CPU
 
 POOL_SRC = r'''
 import sys, os, math, numpy as np, torch
@@ -166,7 +167,7 @@ def build_widen(n=36000, m=9000, t0=9, step=4, gate=3.0, tbase=5, etr=6750, eva=
     sub("markers = glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True)\n",
         "markers = [m for m in glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True) if '/kaggle/input/notebooks/' not in m]\n")
     t = "".join(cells[2]["source"]); k = "apply_chile3d('/kaggle/working/GA-Research/pose3d')"
-    assert t.count(k) == 1; cells[2]["source"] = t.replace(k, k + WIDEN_PATCH)
+    assert t.count(k) == 1; cells[2]["source"] = t.replace(k, k + WIDEN_PATCH + RESUME_FIX)
     new = name.replace("chile3d_pyr7", f"chile3d_pyr7_widen_s{step:g}_g{gate:g}")
     sub(f"RUN_NAME = '{name}'", f"RUN_NAME = '{new}'\nPOOL_SRC = {POOL_SRC!r}")
     cells[0]["source"] = (f"# WIDEN THE TILT (2026-11-29, human-requested): continues {init_run} (turn learned on bottom views and on "
