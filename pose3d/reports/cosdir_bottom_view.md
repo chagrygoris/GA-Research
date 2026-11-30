@@ -782,6 +782,41 @@ signal the attention needs. This points back at the encoder and the training sig
 geometry, and makes the auxiliary (cos 7 theta, sin 7 theta) loss and the exact-bottom-view stage 1 the remaining
 direct tests. One seed only.
 
+## Bottom views first, then tilts up to 5 degrees: the turn is learned and carries over
+
+Question (requested 2026-11-29): the gated curriculum suggested that even small tilts block the breakthrough that exact
+bottom views allow. What if the model first learns the turn on exact bottom views, and only then sees tilted views?
+Runner `notebooks/make_chile3d_bottomfirst.py`, 2xT4, seed 0, recipe otherwise unchanged (ImageNet ResNet-50, 14x14
+map, 368 sphere points, start s_h 100, constant learning rate):
+* **Pool:** 4,500 exact bottom views (stage A: R = Rz(theta), identical to the earlier bottom-view runs) and 9,000 views
+  with tilt uniform on [0, 5] degrees and random tilt direction and turn (stage B). Validation: 1,000 views of each kind.
+* **Gate:** training and validation draw only stage-A views until the validation median on bottom views falls below
+  3 degrees; from the next epoch on, only stage-B views, until the end.
+* **Budget:** 66 epochs of 13,500 draws (890k images).
+
+| stage | epochs | images seen | validation median |
+|---|---|---|---|
+| A, first drop (axis and ring learned) | 6 | 81k | 12.6 (guessing level) |
+| A, breakthrough (gate passed) | 17 | 230k | 2.39 |
+| B, first epoch on tilted views | 18 | 243k | 1.91 |
+| B, end | 66 | 890k | 0.47-0.63; final 32-sample evaluation 0.52, acc@15 1.00 |
+
+![bottom-first curriculum](figures/cosdir_chile3d_bottomfirst.png)
+
+**Reading.**
+* Stage A broke through after 230k images, a little earlier than the earlier exact-bottom run (about 300k). That run and
+  this one are 2 successes, against 2 failures within 120 epochs among the earlier bottom-view runs.
+* After one epoch on tilted views the median was 1.9 degrees, and it kept falling to about 0.5 degrees, as low as the
+  exact bottom view reached. The gated curriculum, which trained from scratch on tilts up to 10 degrees, stayed at the
+  guessing level for 750k images. So for small tilts the order matters: a turn learned on bottom views carries over;
+  learning it from slightly tilted views from scratch did not happen in our budget.
+* The median is the full rotation error (axis direction and turn), so the tilt is resolved too, within this range.
+
+Limits: one seed; tilts only up to 5 degrees; the first stage-B score comes after one epoch of training on tilted
+views, so the transfer without any training on them was not measured. Next (running): continue from this checkpoint and
+widen the tilt limit by 4 degrees whenever the newest 4-degree bin and the overall median are below 3 degrees, with
+per-bin medians logged every epoch (`notebooks/make_chile3d_widen.py`).
+
 ## Conclusion
 
 * **Square and pentagon**: a training-schedule failure. Learning proceeds in steps separated by plateaus. The
