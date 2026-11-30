@@ -85,6 +85,8 @@ def apply_bottomfirst(root):
     f = os.path.join(root, "pose3d", "engine/trainer.py")
     edit(f, "        if run is not None:\n            run.log(metrics)\n        scheduler.step()\n",
          "        _tr, _va = getattr(train_loader, 'dataset', None), getattr(val_loader, 'dataset', None)\n"
+         "        # under DDP the validation set is a Subset (strided shard): reach the Symsol inside it (bug fixed 2026-11-30)\n"
+         "        _va = getattr(_va, 'dataset', _va)\n"
          "        if getattr(_tr, 'curriculum', None) is not None:\n"
          "            _gate = _tr.curriculum[1]\n"
          "            _st = int(_tr.curriculum_stage[0])\n"
