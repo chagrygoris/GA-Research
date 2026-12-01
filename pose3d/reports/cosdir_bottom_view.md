@@ -834,8 +834,80 @@ the run. Larger tilts were not scored. The run then crashed in the per-class tab
 the class labels (here tilt bins); fixed for the corrected run.
 
 Limits: one seed; the tilted-view number is a single epoch; the transfer to tilted views without any training on them
-was not measured. Next: the corrected widening run (`notebooks/make_chile3d_widen.py`, awaiting approval), which widens the tilt limit by 4 degrees
+was not measured. Next: the corrected widening run (`notebooks/make_chile3d_widen.py`, next section), which widens the tilt limit by 4 degrees
 whenever the newest 4-degree bin and the overall median are below 3 degrees, with per-bin medians every epoch.
+
+## Widening the tilt from the bottom-first checkpoint: the turn is resolved up to 81 degrees
+
+Question (requested 2026-11-29): starting from the bottom-first checkpoint, can the tilt be widened step by step, by
+about 3 to 5 degrees at a time, and how far does it go? Track the median not only overall but per tilt bin.
+Runner `notebooks/make_chile3d_widen.py`, 2xT4, seed 0, kernel `alexgvr1027/chile3d-pyr7-widen-s4-g3-e181-fix-t4x2`.
+* **Start:** the bottom-first run's last checkpoint (model, optimizer, epoch counter 66), continued to epoch 181
+  (115 more epochs).
+* **Pools:** 36,000 training and 9,000 validation views with tilt uniform on [0, 180] degrees (tilt = angle between the
+  pyramid's axis and the camera axis). Per epoch 6,750 training and 2,000 validation draws, uniform in tilt on
+  [0, T], where T is the tilt limit.
+* **Tilt bins:** bin 0 = tilt <= 5 degrees, bin k = (5 + 4(k - 1), 5 + 4k] degrees, so every widening adds one bin.
+  Each validation view carries its bin as the evaluation label, and the per-class metrics give the median per bin.
+* **Gate:** T starts at 9 degrees and grows by 4 degrees when the median of the newest bin and the overall median are
+  both below 3 degrees (a quarter of the guessing level 12.9).
+
+**Launch history.** Three earlier launches did not produce a valid run.
+* v1 stopped at start-up: the attached bottom-first kernel output holds a copy of the code, so two code snapshots were
+  found.
+* v2 stopped when loading the checkpoint: the saved CPU RNG state is moved to the GPU by `map_location`.
+* v3 trained but was stuck at 13 degrees by the DDP `Subset` bug described in the bottom-first section: the validation
+  tilt limit never followed training. Its results are in the follow-up note above.
+
+All three are fixed in the runner; the run reported here has every fix.
+
+![tilt widening](figures/cosdir_chile3d_widen.png)
+
+**Pace.** The limit grew at 18 epochs (67, 68, 69, 71, 74, 75, 77, 80, 83, 88, 92, 99, 113, 120, 132, 137, 156, 170), from 9 to 81 degrees.
+Up to about 40 degrees it widened every 1 to 3 epochs; from 50 degrees on each step took 4 to 19 epochs. The
+newest bin starts at 4 to 10 degrees after each widening and falls below the gate within those epochs. The older bins
+did not erode. After the early widenings they kept falling (41-45 degrees: 2.35 at epoch 108, 1.20 at epoch 120), and
+later they settled at 1.2 to 1.6 degrees in the per-epoch scores.
+
+**Final evaluation** (32 samples per image, held-out views, tilt uniform on [0, 81] degrees): median
+1.12 degrees, acc@15 0.999, acc@30 1.0.
+
+| tilt bin (degrees) | median | acc@15 |
+|---|---|---|
+| <= 5 | 0.80 | 1.000 |
+| 5-9 | 0.80 | 1.000 |
+| 9-13 | 0.74 | 1.000 |
+| 13-17 | 0.78 | 1.000 |
+| 17-21 | 0.82 | 1.000 |
+| 21-25 | 0.92 | 1.000 |
+| 25-29 | 0.95 | 1.000 |
+| 29-33 | 0.93 | 1.000 |
+| 33-37 | 1.00 | 1.000 |
+| 37-41 | 0.97 | 1.000 |
+| 41-45 | 1.09 | 1.000 |
+| 45-49 | 1.41 | 1.000 |
+| 49-53 | 1.45 | 1.000 |
+| 53-57 | 1.63 | 1.000 |
+| 57-61 | 1.55 | 1.000 |
+| 61-65 | 1.55 | 1.000 |
+| 65-69 | 1.58 | 1.000 |
+| 69-73 | 1.73 | 1.000 |
+| 73-77 | 2.66 | 0.971 |
+| 77-81 | 2.75 | 1.000 |
+
+**Reading.**
+* The turn of the 3D 7-gonal pyramid is resolved for tilts up to 81 degrees: every bin is below 3 degrees and acc@15 is
+  1.00 everywhere except 73-77 degrees (0.97). The error rises smoothly with tilt, from 0.8 degrees near the bottom view
+  to about 1.6 degrees at 50-73 degrees and 2.7 degrees at 73-81 degrees. Uniform-SO(3) training of the same model never
+  left the guessing level (12.9 degrees) in any of the earlier attempts.
+* My prediction before the run (a stall at 30-60 degrees, 90 or more unlikely) was too pessimistic. The run slowed
+  where predicted, around 50 degrees, but did not stop: it ran out of epochs, not out of progress.
+* Views with tilt above 81 degrees, side views and views from the apex side, were never trained on and are not scored.
+
+Limits: one seed; one curriculum setting (step 4 degrees, gate 3 degrees); the bottom-first stage itself broke through
+in 2 of 4 earlier bottom-view runs. Next: continue from this checkpoint to 180 degrees (at about 10 epochs per step,
+roughly 25 more steps, about 20 h on 2xT4, needs approval), then score on uniform SO(3), the original SYMSOL-CHILE
+test.
 
 ## Conclusion
 

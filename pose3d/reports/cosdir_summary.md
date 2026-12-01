@@ -91,6 +91,10 @@ resolve the turn guesses and has median error about 90/n degrees (the "guessing 
   more epoch on tilts 0-9: about 1 degree (0.93 for tilt <= 5, 1.06 for 5-9), where the gated curriculum from scratch
   stayed at the guessing level. (A DDP bug kept this run's validation on bottom views; fixed.)
   (`figures/cosdir_chile3d_bottomfirst.png`).
+* **Widening the tilt from the bottom-first checkpoint (3D 7-gonal pyramid, 1 seed)**: RESOLVED UP TO 81 DEGREES.
+  Tilt limit grown in 4-degree steps when the newest bin and the overall median were below 3 degrees; final
+  32-sample median 1.12 degrees, every bin below 3 (0.7-1.1 up to 45 degrees, 1.4-1.7 at 45-73, 2.7 at 73-81),
+  acc@15 0.999. It ran out of epochs, not out of progress (`figures/cosdir_chile3d_widen.png`).
 * Not explained: why identical runs break through at such different epochs (the toy model's seeds agree).
 
 ## Bugs fixed along the way
