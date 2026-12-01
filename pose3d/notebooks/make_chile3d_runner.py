@@ -56,17 +56,17 @@ apply_chile3d('/kaggle/working/GA-Research/pose3d')
 print('patched: --symsol_set 14 (3D 7-gon)', flush=True)
 '''
 
-def build(seed, epochs, watchdog, s=100, pascal_init=False):
+def build(seed, epochs, watchdog, s=100, pascal_init=False, grid=14):
     tag = f"s{s}_e{epochs}" + ("_pascalr101" if pascal_init else "") + (f"_seed{seed}" if seed else "")
     nb, _ = build_sh(s, True, 1, 1000, epochs, [epochs], watchdog, tag, n=7, seed=seed,
-                     why="does the bottom-view recipe of the 7-gon work on the 3D SYMSOL-CHILE 7-gon?")
+                     why="does the bottom-view recipe of the 7-gon work on the 3D SYMSOL-CHILE 7-gon?", grid=grid)
     cells = nb["cells"]
-    name = f"chile3d_pyr7_gatr_cosdir_grid14_nside8_{tag}"
+    name = f"chile3d_pyr7_gatr_cosdir_grid{grid}_nside8_{tag}"
     def sub(old, new):
         hits = [c for c in cells if old in "".join(c["source"])]
         assert len(hits) == 1, (old, len(hits))
         t = "".join(hits[0]["source"]); assert t.count(old) == 1, old; hits[0]["source"] = t.replace(old, new)
-    sub("RUN_NAME = 'bottom7_gatr_cosdir_grid14_nside8_" + tag + "'", f"RUN_NAME = '{name}'")
+    sub(f"RUN_NAME = 'bottom7_gatr_cosdir_grid{grid}_nside8_" + tag + "'", f"RUN_NAME = '{name}'")
     sub("'--symsol_set', '7'", "'--symsol_set', '14'")
     sub("f'{DATA}/symsol_chile_bottom/train/rotations.npz'", "f'{DATA}/symsol_chile/train/rotations.npz'")
     sub("'--view', 'bottom', '--shapes', 'pyr7'", "'--view', 'random', '--shapes', 'pyr7'")
