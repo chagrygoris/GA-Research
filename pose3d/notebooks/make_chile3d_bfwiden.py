@@ -197,7 +197,7 @@ def build_bfw(shape, seed=0, s=120, grid=14, epochs=240, watchdog=690, na=4500, 
     sub("os.environ['POSE3D_SYMSOL_COS_SCALE'] = ",
         f"os.environ['POSE3D_BFW'] = '{na},{ma},{gate_a},{t0},{step},{gate},{etr},{eva}'\nos.environ['POSE3D_SYMSOL_COS_SCALE'] = ")
     sub("markers = glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True)\n",
-        "markers = [m for m in glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True) if '/kaggle/input/notebooks/' not in m]\n")
+        "markers = [m for m in glob.glob('/kaggle/input/**/pose3d/pose3d/config.py', recursive=True) if '/ga-research-natcos/' in m]   # the snapshot dataset only, never an attached kernel output's code copy\n")
     # A watchdog stop must end the kernel cleanly, or Kaggle discards /kaggle/working (and the resume checkpoint) with
     # the failed kernel. Under DDP the SIGTERM also reaches the DataLoader workers and pose3d exits with 1, not 75
     # (seen 2026-12-02 on all three first sessions): once the watchdog has fired, any exit code counts as resumable.
