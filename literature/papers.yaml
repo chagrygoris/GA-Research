@@ -78,6 +78,34 @@
   - crossref:Clifford-valued neural networks
   - crossref:Clifford neural
   added: 2026-10-25
+- id: arxiv:2611.38757
+  title: Einstein homogeneous spaces associated with reducible Clifford modules
+  authors:
+  - A. N. Lavrov
+  date: '2026-11-28'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2611.38757
+  topics:
+  - architecture
+  status: inbox
+  relevance: null
+  summary: V. Córtes suggested the construction of noncompact pseudo-Riemannian homogeneous spaces which naturally
+    carry an invariant quaternion-pseudo-Kähler structure. The construction is based on consideration of pseudo-Euclidean
+    space $V = \mathbb{R}^{p,q}$, $\text{Cl}^{0}(V)$-module $W$, $V$-valued $\mathfrak{so}(V)$-equivariant skew-symmetric
+    bilinear form $Π$ on $W$ and pseudo-Riemannian metric associ
+  triage:
+    score: -1
+    ga_terms:
+    - clifford module
+    ml_context: true
+    excluded_terms:
+    - clifford modules
+    title_hit: true
+  found_by:
+  - arxiv:all:clifford AND all:equivariant
+  added: '2026-12-03'
 - id: arxiv:2611.37733
   title: 'Beyond two jets: recovering the CP information of QCD radiation in gluon-fusion $H\toγγ$ with matrix-element
     and transformer-learned observables'
@@ -112,6 +140,7 @@
   found_by:
   - inspire:cites L-GATr (Spinner et al. 2024)
   - inspire:cites L-GATr for all of the LHC (Brehmer et al. 2024)
+  - arxiv:all:GATr
   added: '2026-12-02'
 - id: doi:10.21203/rs.3.rs-11790710/v1
   title: An ideal-theoretic characterization of uni- versal approximation for hypercomplex- valued neural networks
