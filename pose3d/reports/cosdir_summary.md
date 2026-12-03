@@ -95,6 +95,10 @@ resolve the turn guesses and has median error about 90/n degrees (the "guessing 
   Tilt limit grown in 4-degree steps when the newest bin and the overall median were below 3 degrees; final
   32-sample median 1.12 degrees, every bin below 3 (0.7-1.1 up to 45 degrees, 1.4-1.7 at 45-73, 2.7 at 73-81),
   acc@15 0.999. It ran out of epochs, not out of progress (`figures/cosdir_chile3d_widen.png`).
+* **Bottom-first + widening on other shapes (1 run per seed)**: pyr10 seed 1 RESOLVED UP TO 101 DEGREES (stage A
+  broke through at 236k images; final median 1.11 degrees, acc@15 0.9925); pyr10 seed 0, prism10 seeds 0 and 1 and
+  pyr13 seed 0 never left the bottom-view guessing level (up to 1.6M images). Stage A is the bottleneck and depends on
+  the seed (`figures/cosdir_chile3d_bfw_shapes.png`).
 * Not explained: why identical runs break through at such different epochs (the toy model's seeds agree).
 
 ## Bugs fixed along the way

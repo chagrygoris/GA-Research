@@ -909,6 +909,68 @@ in 2 of 4 earlier bottom-view runs. Next: continue from this checkpoint to 180 d
 roughly 25 more steps, about 20 h on 2xT4, needs approval), then score on uniform SO(3), the original SYMSOL-CHILE
 test.
 
+## Other shapes: pyr10, prism10, pyr13 (bottom-first and tilt widening in one run)
+
+Question (requested 2026-12-01): does the recipe that resolved the pyr7 (bottom views first, then widening the tilt)
+repeat on pyr10, pyr13 and prism10 (a 10-gonal prism, symmetry D10, 20 equivalent poses)? Runner
+`notebooks/make_chile3d_bfwiden.py`, one run per shape, 2xT4, 240 epochs of 6,750 draws:
+* **Stage A:** 4,500 exact bottom views, until the bottom-view median is below a third of the guessing level
+  (3.0 degrees for n = 10, 2.3 for n = 13).
+* **Stage W:** the widening of the pyr7 run, from 5 degrees in 4-degree steps (newest bin and overall median below the
+  same gate), with per-bin medians every epoch; the stage and tilt limit are saved every epoch for the resume.
+* **Recipes per shape** (the bottom-view settings that had learned that n before): pyr10 and prism10 14x14 map,
+  start s_h 120; pyr13 28x28 map, start s_h 200.
+
+**Seed 0, all three shapes:** stage A never broke through. The runs stayed at the guessing level for their whole first
+session: pyr10 136 epochs (920k images), prism10 135 (910k), pyr13 87 (590k)
+(`probes/cosdir_interp/results/chile3d_bfw_session1.json`). The checkpoints of that session were lost (see below), and
+pyr13 was not restarted.
+
+**Seed 1, pyr10 and prism10** (240 epochs, two sessions each):
+* **pyr10:** stage A broke through at epoch 35 (bottom-view median 8.2 at epoch 32, then 6.8, 4.3, 2.1; 236k images),
+  close to pyr7's 230k and far earlier than seed 0 (none in 920k) or the earlier bottom-view pyr10 run (790k). The
+  widening then went past the side view to 101 degrees (pyr7 stopped at 81 in a shorter budget); it was held longest at
+  85 degrees (36 epochs). Final 32-sample evaluation on held-out views with tilt uniform in [0, 101] degrees: median
+  1.11 degrees, acc@15 0.9925, acc@30 1.0.
+* **prism10:** stage A never broke through: at the guessing level (9.0) for all 240 epochs, 1.62M images. With seed 0,
+  two seeds and about 2.5M bottom-view images in total without a breakthrough.
+
+| tilt bin (degrees) | pyr10 seed 1 final median | acc@15 |
+|---|---|---|
+| <= 5 | 0.52 | 0.990 |
+| 13-17 | 0.64 | 0.984 |
+| 25-29 | 0.71 | 1.000 |
+| 37-41 | 0.78 | 0.988 |
+| 49-53 | 0.98 | 1.000 |
+| 61-65 | 1.28 | 1.000 |
+| 73-77 | 1.92 | 1.000 |
+| 81-85 | 2.51 | 0.974 |
+| 85-89 | 2.62 | 1.000 |
+| 89-93 | 2.65 | 0.989 |
+| 93-97 | 3.00 | 0.978 |
+| 97-101 | 3.21 | 0.973 |
+
+![other shapes](figures/cosdir_chile3d_bfw_shapes.png)
+
+**Reading.**
+* For pyr10 the whole recipe repeats: once the bottom view is learned, widening carries the turn to at least 101 degrees
+  of tilt, with the error rising smoothly from 0.5 degrees near the bottom to about 3 degrees at 93-101 degrees.
+* Whether stage A breaks through is still the bottleneck, and it looks like seed luck: identical settings gave a
+  breakthrough at 236k images (seed 1) and none in 920k (seed 0). This matches the earlier bottom-view runs (7-gon 2 of
+  4, 13-gon 2 of 3).
+* prism10 failed with both seeds. Its bottom view is the same 10-gon silhouette as pyr10's, so the difference is not
+  the image of the bottom view itself; the prism's symmetry D10 (the end-swapping half-turn) is one candidate, not tested.
+
+**Infrastructure fixes** (all in `make_chile3d_bfwiden.py`):
+* **Watchdog exit:** under DDP the watchdog's SIGTERM also reaches the DataLoader workers, the trainer exits with 1, and
+  Kaggle discards the failed kernel's output, checkpoint included; this lost the seed-0 checkpoints. Now any exit after
+  the watchdog has fired counts as resumable.
+* **Code snapshot:** an attached own kernel output mounts at `/kaggle/input/<slug>/` and holds a code copy; the snapshot
+  is now taken only from the snapshot dataset.
+
+Limits: one successful seed (pyr10); prism10 and pyr13 have no breakthrough to widen from. A direct turn target (an
+auxiliary loss on (cos n theta, sin n theta)) would remove the dependence on a lucky stage-A breakthrough; not tested.
+
 ## Conclusion
 
 * **Square and pentagon**: a training-schedule failure. Learning proceeds in steps separated by plateaus. The
