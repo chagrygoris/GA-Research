@@ -963,5 +963,16 @@
   }
  },
  "widening_from_epoch": null,
- "final_32sample": null
+ "final_32sample": {
+  "median": 9.557548522949219,
+  "acc15": 0.7865,
+  "acc30": 0.9475,
+  "per_bin": {
+   "0": {
+    "median": 9.56,
+    "acc15": 0.786,
+    "acc30": 0.948
+   }
+  }
+ }
 }

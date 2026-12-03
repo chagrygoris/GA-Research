@@ -932,7 +932,7 @@ pyr13 was not restarted.
   widening then went past the side view to 101 degrees (pyr7 stopped at 81 in a shorter budget); it was held longest at
   85 degrees (36 epochs). Final 32-sample evaluation on held-out views with tilt uniform in [0, 101] degrees: median
   1.11 degrees, acc@15 0.9925, acc@30 1.0.
-* **prism10:** stage A never broke through: at the guessing level (9.0) for all 240 epochs, 1.62M images. With seed 0,
+* **prism10:** stage A never broke through: at the guessing level (9.0) for all 240 epochs, 1.62M images. Final 32-sample evaluation on bottom views: median 9.56 degrees, acc@15 0.787, acc@30 0.948. With seed 0,
   two seeds and about 2.5M bottom-view images in total without a breakthrough.
 
 | tilt bin (degrees) | pyr10 seed 1 final median | acc@15 |
