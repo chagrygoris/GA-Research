@@ -12,6 +12,7 @@ in machine learning, plus the pipeline that keeps it fresh. Everything lives in 
 | `ga_lit/` | The Python package: `config.py` (search terms and keyword vocabularies), `fetch.py` (arXiv, OpenReview, Crossref, INSPIRE-HEP), `triage.py` (scoring), `db.py` (load / dedupe / validate), `render.py`, `cli.py`. |
 | `state.yaml` | When the last sweep ran and what it found. Generated. |
 | `../.github/workflows/literature-update.yml` | The daily GitHub Actions job that runs the sweep, commits the result to `main` and redeploys the page. |
+| `../.github/workflows/literature-triage.yml` | Applies the accept / reject decisions sent from the page's Inbox tab, commits them to `main` and redeploys the page. |
 
 ## Daily use
 
@@ -22,13 +23,46 @@ python -m ga_lit render                 # rebuild site/index.html and catalog.md
 python -m ga_lit inbox                  # what is waiting for a decision, best score first
 python -m ga_lit accept arxiv:2611.01234 --relevance core --topics architecture,vision --summary "One line."
 python -m ga_lit reject arxiv:2611.04321 --note "Clifford circuits, not geometric algebra"
+python -m ga_lit decide decisions.json  # apply a JSON list of accept / reject decisions at once (what the page sends)
 python -m ga_lit update --since 2026-11-01   # run the sweep yourself for a custom window
 python -m ga_lit stats                  # counts by status, relevance and topic
 python -m ga_lit validate               # schema check and duplicate detection
 ```
 
-The browser (`site/index.html`) has an **Inbox** tab. Each inbox card shows the keyword evidence and a
-"copy accept command" / "copy reject command" button so that triage is paste-and-run.
+The browser (`site/index.html`) has an **Inbox** tab. Each inbox card shows the keyword evidence, a small
+decision form (relevance, topics, summary or rejection note) and "copy accept command" / "copy reject
+command" buttons for triage from the terminal. See *Sorting the inbox from the page* below.
+
+## Sorting the inbox from the page
+
+GitHub Pages only serves files, so the page does not change `papers.yaml` itself. Instead:
+
+1. **Accept** or **Reject** on an inbox card queues the decision in your browser (local storage). Queued
+   decisions survive a reload and can be undone.
+2. **Send to GitHub** starts the `Literature triage` workflow
+   (`.github/workflows/literature-triage.yml`) through the GitHub API, with the whole queue as one JSON
+   input.
+3. The workflow runs `python -m ga_lit decide` on the batch, which checks every decision first (known id,
+   valid relevance and topics) and changes nothing if one is wrong. It then renders, commits to `main` and
+   redeploys the page, usually within a minute or two. It shares the sweep's concurrency group, so the two
+   never write `papers.yaml` at the same time. Decisions for papers that already left the inbox are skipped,
+   so sending a batch twice is harmless. If a sent decision is still in the inbox 20 minutes later, the card
+   says so and offers **Queue again**.
+
+**One-time setup.** Click **Connect GitHub** at the top of the page and paste a fine-grained personal access
+token made at <https://github.com/settings/personal-access-tokens/new> with *Repository access: only this
+repository* and *Permissions: Actions: Read and write*, nothing else. The token is kept only in that
+browser's local storage and is sent only to `api.github.com`; it can start workflows in this repository and
+cannot edit files directly. The page loads no outside scripts (its content security policy allows network
+requests to `api.github.com` only). Use **Forget token** on a shared computer, and give the token an
+expiry date.
+
+The same batch format works from the terminal:
+
+```bash
+echo '[{"id": "arxiv:2611.05463", "action": "accept", "relevance": "core", "topics": ["hep"], "summary": "One line."},
+       {"id": "arxiv:2611.38757", "action": "reject", "note": "Pure mathematics."}]' | python -m ga_lit decide -
+```
 
 ## How the sweep works
 
@@ -65,8 +99,9 @@ inbox as a checklist. `.github/workflows/pages.yml` additionally redeploys the p
 change to `literature/site/` on `main`. One-time repository setting for both: *Settings -> Pages -> Build
 and deployment -> Source: GitHub Actions*.
 
-Reviewing the inbox is the one manual step: open the **Inbox** tab of the live page, decide, and run the
-copied `accept` / `reject` command (or edit the YAML), then `python -m ga_lit render` and commit. It can
+Reviewing the inbox is the one manual step: open the **Inbox** tab of the live page, decide, and press
+**Send to GitHub** (see above), or run the copied `accept` / `reject` command (or edit the YAML), then
+`python -m ga_lit render` and commit. It can
 be delegated to an assistant session with a prompt such as "triage the literature inbox: open each
 candidate, decide core / adjacent / context or reject, run the commands and commit", which keeps a human in
 the loop at commit review.

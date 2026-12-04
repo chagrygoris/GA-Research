@@ -25,6 +25,11 @@ CATALOG_PATH = LIT_DIR / "catalog.md"
 _SKELETON = (
     '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    # The page may hold a GitHub token (see "Sorting the inbox from the page" in README.md), so it loads no
+    # outside scripts and talks to no server but api.github.com.
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; '
+    'style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; '
+    'img-src data:; connect-src https://api.github.com; base-uri \'none\'; form-action \'none\'">\n'
     '</head>\n<body>\n{fragment}\n</body>\n</html>\n'
 )
 

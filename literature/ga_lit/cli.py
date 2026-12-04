@@ -10,6 +10,9 @@ render   re-render ``site/index.html`` and ``catalog.md`` from the database.
 inbox    list inbox items (``--markdown`` prints a checklist suitable for a pull-request body).
 accept   ``accept ID --relevance core --topics hep,theory [--summary "..."]`` moves an item to accepted.
 reject   ``reject ID [--note "..."]`` moves an item to rejected (kept so it is never re-proposed).
+decide   ``decide FILE`` applies a JSON list of accept / reject decisions in one go (``-`` reads stdin). It is
+         what the Inbox tab of the web page sends through ``.github/workflows/literature-triage.yml``; see
+         ``apply_decisions`` for the format.
 stats    print counts by status, relevance and topic.
 validate check the database for schema problems and duplicate keys.
 """
@@ -91,19 +94,30 @@ def cmd_inbox(args: argparse.Namespace) -> int:
     return 0
 
 
+def _accept(rec: dict, relevance: str, topics: list[str] | None, summary: str | None) -> None:
+    rec["status"] = "accepted"
+    rec["relevance"] = relevance
+    if topics:
+        rec["topics"] = topics
+    if summary:
+        rec["summary"] = summary
+    rec.pop("triage", None)
+
+
+def _reject(rec: dict, note: str | None) -> None:
+    rec["status"] = "rejected"
+    if note:
+        rec["notes"] = note
+    rec.pop("triage", None)
+
+
 def cmd_accept(args: argparse.Namespace) -> int:
     db = PaperDB.load()
     rec = db.get(args.id)
     if rec is None:
         print("no such record", args.id, file=sys.stderr)
         return 1
-    rec["status"] = "accepted"
-    rec["relevance"] = args.relevance
-    if args.topics:
-        rec["topics"] = args.topics.split(",")
-    if args.summary:
-        rec["summary"] = args.summary
-    rec.pop("triage", None)
+    _accept(rec, args.relevance, args.topics.split(",") if args.topics else None, args.summary)
     problems = [p for p in db.validate() if p.startswith(rec["id"])]
     for p in problems:
         print("ERROR", p, file=sys.stderr)
@@ -121,13 +135,101 @@ def cmd_reject(args: argparse.Namespace) -> int:
     if rec is None:
         print("no such record", args.id, file=sys.stderr)
         return 1
-    rec["status"] = "rejected"
-    if args.note:
-        rec["notes"] = args.note
-    rec.pop("triage", None)
+    _reject(rec, args.note)
     db.save()
     render_all(db)
     print("rejected", rec["id"])
+    return 0
+
+
+MAX_DECISIONS = 200   # one batch from the web page; GitHub caps a workflow_dispatch payload at 65,535 characters
+MAX_TEXT = 1000       # longest summary or note accepted from the web page
+
+
+def apply_decisions(db: PaperDB, decisions: object) -> tuple[list[str], list[str]]:
+    """Apply a batch of triage decisions to ``db`` in memory; return ``(done, errors)``.
+
+    ``decisions`` is a JSON list of objects, one per inbox item::
+
+        {"id": "arxiv:2611.05463", "action": "accept", "relevance": "core",
+         "topics": ["hep", "architecture"], "summary": "One line."}
+        {"id": "arxiv:2611.38757", "action": "reject", "note": "Pure mathematics."}
+
+    The whole batch is checked before anything changes: if any decision is malformed (unknown id, bad
+    relevance, unknown topic, text too long) nothing is applied and every problem is returned. A decision
+    for an item that is no longer in the inbox (already decided, for example a batch sent twice) is
+    skipped and reported in ``done``, so sending the same batch again is harmless.
+    """
+    if not isinstance(decisions, list) or not decisions:
+        return [], ["decisions must be a non-empty JSON list"]
+    if len(decisions) > MAX_DECISIONS:
+        return [], [f"at most {MAX_DECISIONS} decisions per batch, got {len(decisions)}"]
+    errors: list[str] = []
+    plan: list[tuple[dict, dict]] = []
+    seen: set[str] = set()
+    for i, d in enumerate(decisions):
+        where = f"decision {i + 1}"
+        if not isinstance(d, dict):
+            errors.append(f"{where}: must be an object")
+            continue
+        rid, action = d.get("id"), d.get("action")
+        if not isinstance(rid, str) or db.get(rid) is None:
+            errors.append(f"{where}: no such record {rid!r}")
+            continue
+        where = f"{where} ({rid})"
+        if rid in seen:
+            errors.append(f"{where}: appears twice in the batch")
+            continue
+        seen.add(rid)
+        if action not in ("accept", "reject"):
+            errors.append(f"{where}: action must be 'accept' or 'reject'")
+            continue
+        for field in ("summary", "note"):
+            v = d.get(field)
+            if v is not None and (not isinstance(v, str) or len(v) > MAX_TEXT):
+                errors.append(f"{where}: {field} must be text of at most {MAX_TEXT} characters")
+        if action == "accept":
+            if d.get("relevance") not in RELEVANCES:
+                errors.append(f"{where}: relevance must be one of {', '.join(RELEVANCES)}")
+            topics = d.get("topics")
+            if not isinstance(topics, list) or not topics or not all(isinstance(t, str) for t in topics):
+                errors.append(f"{where}: an accepted paper needs a non-empty list of topics")
+            else:
+                errors += [f"{where}: unknown topic {t!r}" for t in topics if t not in db.topics]
+        plan.append((db.get(rid), d))
+    if errors:
+        return [], errors
+    done: list[str] = []
+    for rec, d in plan:
+        if rec.get("status") != "inbox":
+            done.append(f"skipped {rec['id']}: already {rec.get('status')}")
+        elif d["action"] == "accept":
+            _accept(rec, d["relevance"], d["topics"], (d.get("summary") or "").strip() or None)
+            done.append(f"accepted {rec['id']} ({d['relevance']})")
+        else:
+            _reject(rec, (d.get("note") or "").strip() or None)
+            done.append(f"rejected {rec['id']}")
+    return done, db.validate()
+
+
+def cmd_decide(args: argparse.Namespace) -> int:
+    raw = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
+    try:
+        decisions = json.loads(raw)
+    except json.JSONDecodeError as e:
+        print("ERROR decisions are not valid JSON:", e, file=sys.stderr)
+        return 1
+    db = PaperDB.load()
+    done, errors = apply_decisions(db, decisions)
+    for e in errors:
+        print("ERROR", e, file=sys.stderr)
+    if errors:
+        print("nothing was changed", file=sys.stderr)
+        return 1
+    for line in done:
+        print(line)
+    db.save()
+    render_all(db)
     return 0
 
 
@@ -181,6 +283,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("id")
     p.add_argument("--note")
     p.set_defaults(func=cmd_reject)
+
+    p = sub.add_parser("decide")
+    p.add_argument("file", help="JSON file with a list of decisions, or - for stdin")
+    p.set_defaults(func=cmd_decide)
 
     sub.add_parser("stats").set_defaults(func=cmd_stats)
     sub.add_parser("validate").set_defaults(func=cmd_validate)

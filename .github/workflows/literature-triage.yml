@@ -1,0 +1,84 @@
+name: Literature triage
+
+# Applies the accept / reject decisions made in the Inbox tab of the literature page
+# (https://chagrygoris.github.io/GA-Research/#inbox). The page starts this workflow through the GitHub API
+# with a fine-grained token that the user pastes into the page once; the token can only start workflows,
+# so every change to the database still goes through `python -m ga_lit decide`, its checks and a commit.
+# The decisions arrive as one JSON list (format: `apply_decisions` in literature/ga_lit/cli.py).
+# See "Sorting the inbox from the page" in literature/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      decisions:
+        description: "JSON list of decisions, sent by the literature page"
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# Same group as the daily sweep, so the two never commit papers.yaml at the same time.
+concurrency:
+  group: literature-sweep
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Apply the decisions and commit them to main
+        env:
+          # Passed through the environment, never pasted into the script, so the text cannot run as shell code.
+          DECISIONS: ${{ inputs.decisions }}
+        run: |
+          set -o pipefail
+          printf '%s' "$DECISIONS" > "$RUNNER_TEMP/decisions.json"
+          git config user.name "literature-triage[bot]"
+          git config user.email "literature-triage@users.noreply.github.com"
+          # Retry if someone pushed to main in the meantime: start again from the new main each time.
+          # Re-applying is safe because decisions for items that already left the inbox are skipped.
+          for attempt in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            (cd literature && python -m ga_lit decide "$RUNNER_TEMP/decisions.json" | tee "$RUNNER_TEMP/done.txt")
+            git add literature/papers.yaml literature/site/index.html literature/catalog.md
+            if git diff --cached --quiet -- literature/papers.yaml; then
+              echo "Nothing to commit: every item was already decided."
+              break
+            fi
+            ACC=$(grep -c '^accepted' "$RUNNER_TEMP/done.txt" || true)
+            REJ=$(grep -c '^rejected' "$RUNNER_TEMP/done.txt" || true)
+            { echo "Literature triage from the page: $ACC accepted, $REJ rejected"; echo; cat "$RUNNER_TEMP/done.txt"; } > "$RUNNER_TEMP/message.txt"
+            git commit -q -F "$RUNNER_TEMP/message.txt"
+            if git push -q origin HEAD:main; then break; fi
+            if [ "$attempt" = 3 ]; then echo "Could not push after 3 attempts"; exit 1; fi
+            sleep 5
+          done
+          { echo "## Literature triage"; echo; sed 's/^/- /' "$RUNNER_TEMP/done.txt"; } >> "$GITHUB_STEP_SUMMARY"
+      # Upload the page in this job, as in literature-update.yml, so the deploy job always finds it.
+      - name: Upload the page artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: literature/site
+
+  deploy:
+    # Pushes made with the workflow token do not trigger pages.yml, so the page is redeployed here.
+    needs: apply
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
