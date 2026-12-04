@@ -1,5 +1,39 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: arxiv:2612.06084
+  title: A Unified Algebraic and Geometric Framework for Neural Fragility, Source-Sink Dynamics, and Propagation
+    in VAR($p$) Epilepsy Networks
+  authors:
+  - Malik Amir
+  - Andreas Hatziiliou
+  - Georges Matar
+  - Alexander G. Weil
+  date: '2026-12-03'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2612.06084
+  topics:
+  - sequence-nlp
+  - clifford-valued-dynamics
+  status: inbox
+  relevance: null
+  summary: 'An important problem in the surgical treatment of focal epilepsy is to distinguish regions involved
+    in seizure generation from those recruited during propagation. Neural fragility and source-sink analysis approach
+    this problem through the sensitivity of network dynamics to perturbations and the distribution of incoming and
+    outgoing influences, respectively. We develop a mathematical framework for '
+  triage:
+    score: 3
+    ga_terms:
+    - clifford algebra
+    ml_context: true
+    excluded_terms: []
+    title_hit: false
+  found_by:
+  - arxiv:all:"clifford algebra"
+  - arxiv:all:"clifford" AND all:graph AND all:neural
+  - arxiv:all:clifford AND all:neural
+  added: '2026-12-04'
 - id: doi:10.4171/jncg/705
   title: Clifford spaces of empty intersections of quadrics
   authors:
