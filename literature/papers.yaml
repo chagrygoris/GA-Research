@@ -1,5 +1,38 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: doi:10.1007/s41478-026-01214-6
+  title: $$\mu $$-weighted S-asymptotically $$(\omega ,c)$$-periodic solutions for Clifford-valued semi-linear delay
+    differential equations
+  authors:
+  - Morel Pouniguia
+  - Gaston M. N’Guérékata
+  date: '2026-12-04'
+  venue: The Journal of Analysis
+  venue_type: journal
+  links:
+    doi: https://doi.org/10.1007/s41478-026-01214-6
+  topics:
+  - clifford-valued-dynamics
+  - theory
+  status: inbox
+  relevance: null
+  summary: "Abstract\n                  \n                    We introduce and develop a comprehensive theory for\
+    \ a new class of functions:\n                    \n                      $$\\mu $$\n                    \n \
+    \                   -weighted\n                    S\n                    -asymptotically\n                \
+    \    \n                      $$(\\omega ,c)$$\n                    \n                    -periodic fun"
+  triage:
+    score: 3
+    ga_terms:
+    - clifford-valued
+    ml_context: true
+    excluded_terms: []
+    title_hit: true
+  found_by:
+  - crossref:Clifford convolution
+  - crossref:Clifford equivariant neural
+  - crossref:Clifford neural
+  - crossref:Clifford-valued neural networks
+  added: '2026-12-05'
 - id: arxiv:2612.06084
   title: A Unified Algebraic and Geometric Framework for Neural Fragility, Source-Sink Dynamics, and Propagation
     in VAR($p$) Epilepsy Networks
