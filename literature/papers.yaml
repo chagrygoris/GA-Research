@@ -33,6 +33,43 @@
   - crossref:Clifford neural
   - crossref:Clifford-valued neural networks
   added: '2026-12-05'
+- id: arxiv:2612.08297
+  title: Clifford Convolutions for Optical Flow Estimation
+  authors:
+  - Kirill Reshin
+  - Roman Gavrilenko
+  - Maxim Beketov
+  date: '2026-12-04'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2612.08297
+  topics:
+  - vision
+  - robotics
+  status: inbox
+  relevance: null
+  summary: Optical flow estimation - prediction of apparent motion of objects in a visual scene - is one of the
+    core problems in computer vision, with applications ranging from robotics and self-driving to frame rendering
+    in computer graphics. Compared to classical numerical approaches, deep learning models allow to solve it with
+    the same, if not higher, accuracy, and requiring less computational resources a
+  triage:
+    score: 6
+    ga_terms:
+    - bivector
+    - clifford algebra
+    - clifford convolution
+    - clifford layer
+    ml_context: true
+    excluded_terms: []
+    title_hit: true
+  found_by:
+  - arxiv:abs:clifford AND cat:cs.CV
+  - arxiv:all:"clifford algebra"
+  - arxiv:all:"clifford layers"
+  - arxiv:all:bivector AND all:learning
+  - arxiv:all:clifford AND all:learning
+  added: '2026-12-08'
 - id: arxiv:2612.06084
   title: A Unified Algebraic and Geometric Framework for Neural Fragility, Source-Sink Dynamics, and Propagation
     in VAR($p$) Epilepsy Networks
