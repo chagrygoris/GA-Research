@@ -2,9 +2,12 @@
 see? One checkpoint per call (env CKPT, NGON, COSDIR_SNAPSHOT, BDATA, EXTRA_ARGS, OUT .npz, NIMG default 300,
 NWIN default 40). Saves:
   pts (P, 3)        the image tokens' directions on the hemisphere (z = optical axis);
-  pattern (P,)      the n-lobed turn pattern: for the scalar token channel with the largest turn-coherent frequency-n
-                    component, Re of its coherent part c_p = mean_i f_ip exp(i n theta_i) (theta_i = turn of image i),
-                    i.e. the part of the feature that rotates with the object, drawn at turn 0;
+  coh (P, C)        complex coherent part c_pc = mean_i f_ipc exp(i n theta_i) of every scalar token channel c
+                    (theta_i = turn of image i): the part of the feature that follows the turn at frequency n;
+  pattern (P,)      the n-lobed turn pattern 2 Re(c_p) (value at turn 0) for the channel whose coherent part winds n
+                    times around the rings most strongly, score_c = sum over rings with more than 2n tokens of
+                    |mean over the ring of c_pc exp(-i n psi_p)| (psi_p = token azimuth): a true n-lobed pattern
+                    that turns with the object, not just a token that changes with the turn;
   pattern_r2 (P,)   per token, the fraction of that channel's variance explained by (cos n theta, sin n theta);
   centre (B, H, NWIN, 3)  per block B, head H and image, the centre of the head's angular window: the mean direction of
                     its angular attention weights softmax(s_h cos(angle(query direction, token direction))) at the true
@@ -34,12 +37,18 @@ with torch.no_grad():
 P = cond.shape[1] - 1; pts = cond[0, :P, 1:4].numpy(); sig = cond[:, :P, 8:72].double().numpy()
 e = np.exp(1j * n * theta)
 coh = (sig * e[:, None, None]).mean(0)                     # (P, C) coherent part
-ch = int(np.abs(coh).sum(0).argmax())
+z0 = np.round(pts[:, 2], 4); psi0 = np.arctan2(pts[:, 1], pts[:, 0]); score = np.zeros(coh.shape[1])
+for v in np.unique(z0):
+    idx = np.where(z0 == v)[0]
+    if len(idx) > 2 * n: score += np.abs((coh[idx] * np.exp(-1j * n * psi0[idx])[:, None]).mean(0))
+ch = int(score.argmax())
 pattern = np.real(np.conj(coh[:, ch])) * 2                 # value at turn 0 of 2 Re(c e^{-i n theta})
 f = sig[:, :, ch] - sig[:, :, ch].mean(0)
 pred = 2 * np.real(coh[:, ch][None] * np.conj(e)[:, None])   # 2 Re(c e^{-i n theta})
 pattern_r2 = 1 - ((f - pred) ** 2).mean(0) / np.maximum(f.var(0), 1e-12)
 
+if NWIN == 0:
+    np.savez(os.environ["OUT"], pts=pts, coh=coh, pattern=pattern, pattern_r2=pattern_r2, channel=ch, n=n); print("saved", os.environ["OUT"], "channel", ch); sys.exit()
 z = np.round(pts[:, 2], 4); zs = np.unique(z)[::-1]; ring_id = np.searchsorted(-zs, -z)
 ring_polar = np.degrees(np.arccos(np.clip(zs, -1, 1)))
 B = len(m.vector_field.angular_attention); H = None
@@ -63,7 +72,7 @@ centre = np.transpose(np.array(centre), (1, 2, 0, 3)); rbar = np.transpose(np.ar
 full_ring = np.transpose(np.array(full_ring), (1, 2, 0, 3))
 kappa = rbar * (3 - rbar ** 2) / np.maximum(1 - rbar ** 2, 1e-9)
 s_h = np.stack([a.log_scale.clamp(max=math.log(a.max_scale)).exp().detach().numpy() for a in m.vector_field.angular_attention])
-np.savez(os.environ["OUT"], pts=pts, pattern=pattern, pattern_r2=pattern_r2, channel=ch, centre=centre, rbar=rbar, kappa=kappa,
+np.savez(os.environ["OUT"], pts=pts, coh=coh, pattern=pattern, pattern_r2=pattern_r2, channel=ch, centre=centre, rbar=rbar, kappa=kappa,
          full_ring=full_ring, ring_polar=ring_polar, s_h=s_h, theta=theta[:NWIN], n=n)
 pol = np.degrees(np.arccos(np.clip(centre[..., 2], -1, 1)))
 print("saved", os.environ["OUT"], "channel", ch, "pattern R2 max %.2f" % pattern_r2.max(),
