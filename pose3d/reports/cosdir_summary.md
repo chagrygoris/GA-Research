@@ -99,7 +99,11 @@ resolve the turn guesses and has median error about 90/n degrees (the "guessing 
   broke through at 236k images; final median 1.11 degrees, acc@15 0.9925); pyr10 seed 0, prism10 seeds 0 and 1 and
   pyr13 seed 0 never left the bottom-view guessing level (up to 1.6M images). Stage A is the bottleneck and depends on
   the seed (`figures/cosdir_chile3d_bfw_shapes.png`).
-* Not explained: why identical runs break through at such different epochs (the toy model's seeds agree).
+* **Why identical runs break through at different times** (existing logs and snapshots, no GPU): the fall itself always
+  takes 3-8 epochs; the spread is in the wait. During the wait a hidden turn-coherent `n`-lobe amplitude `u` on the sphere
+  tokens grows slowly (about 2 % per epoch in a 10-gon run) and the median falls once `u` reaches about 0.2; stalled
+  runs have `u` near zero or shrinking. The small, run-dependent net growth rate makes the timing a lottery. `u` is
+  measurable on CPU long before the median moves, so runs can be screened early (`figures/cosdir_seed_spread.png`).
 
 ## Bugs fixed along the way
 

@@ -971,6 +971,76 @@ pyr13 was not restarted.
 Limits: one successful seed (pyr10); prism10 and pyr13 have no breakthrough to widen from. A direct turn target (an
 auxiliary loss on (cos n theta, sin n theta)) would remove the dependence on a lucky stage-A breakthrough; not tested.
 
+## Why identical runs break through at different times, or never
+
+Same settings, different outcomes so far: the 13-gon at 28x28 broke through at epochs 84 (seed 1) and 185 (seed 0)
+and not in 240 epochs (seed 2); pyr10 bottom-first at epoch 34 (seed 1) and not in 136 (seed 0); the 7-gon in 2 of 4
+runs, one of the failures identical to a success up to GPU nondeterminism. This section uses only existing logs and
+saved snapshots (no GPU time). Script `probes/cosdir_interp/plot_seed_spread.py`, data `results/seed_spread.json`.
+
+![seed spread](figures/cosdir_seed_spread.png)
+
+**1. The loss gives no warning, and there is no overfitting.** On every plateau, broken-through or not, train and
+validation loss sit at the same level (2.31 to 2.37 for the n-gons, 3.25 to 3.33 for prism10) and differ by less than
+0.07 at every epoch checked. So the runs that stall are not memorising the 4,500 training views instead of learning
+the turn; memorisation is ruled out as the competitor.
+
+**2. The breakthrough itself is the same short event whenever it happens** (panel b). From the last epoch above
+0.95 x guessing level to the first below 0.5 x takes 5, 8, 3, 6 epochs (13-gon seeds 0 and 1, pyr10 seed 1, 7-gon),
+whether it starts at epoch 31 or 180. So the whole seed spread is in the waiting time before it.
+
+**3. The waiting time is not idle: a hidden amplitude grows slowly through it** (panel c). Define, from the
+`diag2.py` ring analysis of the sphere-token features (368 tokens on 15 rings of constant polar angle):
+* `share`: the fraction of a ring's token-feature variance at azimuthal frequency `n` (the `n`-lobed pattern);
+* `coherence`: how well the phase of that component follows `n theta` across images (`theta` = the turn); 1 = locked,
+  about 0.05 = random phase for 1,000 test images;
+* `u` = mean over the rings that can hold `n` lobes (more than `2n` tokens) of `coherence x sqrt(share)`: the
+  turn-carrying amplitude, relative to the ring's total variation.
+
+In the 10-gon run with snapshots every 30 epochs (14x14 map, start s_h 120; breaks through at epoch 178), `u` grows
+0.010, 0.018, 0.049, 0.083, 0.169 at epochs 10, 30, 90, 120, 150, while the median stays at 9.0 degrees and the
+attention pass `a_10` stays at 0.31 to 0.36; then 0.72 at epoch 180. That is close to exponential at a rate
+`lambda` = ln(0.169/0.018)/120 = 0.019 per epoch (`lambda`: the growth rate of `u`, per epoch), speeding up at the
+end. The 13-gon seed 1 run (breaks through at about 80) has `u` = 0.046 at epoch 60 and 0.29 at 75 (`lambda` = 0.12).
+In both runs the median starts to fall when `u` reaches about 0.2 to 0.3, i.e. when the `n`-lobed component is
+5 to 10 % of the ring's variance and almost fully phase-locked.
+
+**4. Runs that stall have no such amplitude.** At epoch 180, the 13-gon 14x14 run (s_h 200) has `u` = 0.002 and the
+10-gon run with spread s_h has 0.009, at or below the random-phase floor. The 7-gon run with free s_h 30 decays from
+0.034 to 0.024 between epochs 15 and 60. The two 7-gon runs with s_h 60 first lose amplitude (0.05 at epoch 10 to 0.03
+at 60) and then grow again (0.09 and 0.17 at 120). They were stopped at 120 epochs; by points 2 and 3, the frozen-s_h
+run was probably within a few tens of epochs of its breakthrough. Not verified.
+
+**Reading.** The time to break through is roughly `T_entry + ln(u_star / u_0) / lambda`, with `T_entry` the epoch
+where the slow growth starts, `u_0` the amplitude then, and `u_star` about 0.2 the amplitude where the fall begins.
+Because `lambda` is small (about 0.02 per epoch in the 10-gon run), the time is very sensitive to both: a factor 5 in
+`u_0` alone is ln 5 / 0.02 = 80 epochs, and a `lambda` that is slightly negative in one run means "never" (point 4).
+`lambda` is a net rate: whatever amplifies the coherent component minus whatever erodes it; that net rate differs
+between runs with identical settings. This is the difference from the toy model of the previous section, where the
+growth rate is fixed by `a_n` and the seeds agree within 10 %. Because GPU nondeterminism alone flipped a 7-gon
+outcome, the variable is the run, not the seed: after a few epochs two runs with the same seed are effectively
+independent draws.
+
+What erodes the component is not known. AdamW's weight decay is too weak to matter: with the default 0.01 and a
+learning rate of about 1.4e-4 it removes about 5e-5 of a weight per epoch, 400 times less than `lambda`. The early
+loss of amplitude (epochs 10 to 60, while the model is still settling on the guessing level) points to competition
+with what the shared features learn first; not tested.
+
+**What this changes in practice.**
+* `u` is measurable from a checkpoint on CPU in about a minute (`diag2.py`) and moves long before the median does.
+  Logging it every 10 epochs would show at epoch 30 to 60 whether a run is growing (`u` rising), and with the rate
+  `lambda` from two points, roughly when it will break through. Runs whose `u` falls can be stopped early.
+* Seed screening: start several runs, keep the ones with growing `u`, stop the rest. Cheaper than running every
+  seed for 240 epochs.
+* A direct push on `u`: an auxiliary loss on the frequency-`n` component of the ring features against
+  (cos n theta, sin n theta) supplies the amplification that, today, only some runs find. It removes the lottery if
+  the reading above is right.
+
+Limits: only two broken-through runs and five stalled ones have snapshots, from four different settings, so `u_0`
+and `lambda` cannot be compared at equal settings; the claim that `lambda` differs between identical runs rests on
+the outcomes, not on measured rates. The relation `T ~ ln(u_star / u_0) / lambda` is a description that fits these
+points, not a tested model. No GPU time was used.
+
 ## Conclusion
 
 * **Square and pentagon**: a training-schedule failure. Learning proceeds in steps separated by plateaus. The
