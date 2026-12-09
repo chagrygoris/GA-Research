@@ -104,6 +104,10 @@ resolve the turn guesses and has median error about 90/n degrees (the "guessing 
   tokens grows slowly (about 2 % per epoch in a 10-gon run) and the median falls once `u` reaches about 0.2; stalled
   runs have `u` near zero or shrinking. The small, run-dependent net growth rate makes the timing a lottery. `u` is
   measurable on CPU long before the median moves, so runs can be screened early (`figures/cosdir_seed_spread.png`).
+* **Attention windows vs. outcome** (17 checkpoints, CPU): the window directions all lie on the body's y-z arc
+  (fixed by the frame_pin pose token), sit in the same places from epoch 10 on, and have the same width (a_n 0.5-0.65)
+  in successes and stalls. What differs is the features: a clean n-lobed pattern grows under the fixed windows at the
+  breakthrough and is absent in stalled runs (`figures/cosdir_nlobe_patterns.png`, `figures/cosdir_window_placement.png`).
 
 ## Bugs fixed along the way
 

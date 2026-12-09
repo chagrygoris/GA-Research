@@ -1041,6 +1041,76 @@ and `lambda` cannot be compared at equal settings; the claim that `lambda` diffe
 the outcomes, not on measured rates. The relation `T ~ ln(u_star / u_0) / lambda` is a description that fits these
 points, not a tested model. No GPU time was used.
 
+## Do the attention windows differ between runs that break through and runs that do not?
+
+Question: is the difference between a breakthrough and a stall in where the pose token's attention windows sit on the
+sphere and how wide they are, or in the image features they read? Seventeen saved checkpoints, CPU only:
+* the same 10-gon run (14x14 map, start s_h 120) at epochs 10, 30, 90, 120, 150 (before its breakthrough at about
+  178), 180 and 240 (after);
+* the 13-gon seed-1 run at 28x28 at epochs 60, 75 (before), 90 and 145 (after);
+* stalled checkpoints: the 13-gon at 14x14 and the 10-gon with spread s_h, both at epoch 180, and three 7-gon runs at
+  epoch 120 (s_h 60 learned, s_h 60 frozen, s_h 30);
+* a 7-gon run with s_h 60 that broke through.
+
+Scripts: `probes/cosdir_interp/window_coverage.py` (per checkpoint) and `plot_window_coverage.py`; data in
+`results/window_coverage.json`.
+
+Definitions:
+* **Window:** for each of the 32 heads (4 blocks x 8 heads), the angular attention of the pose token over the image
+  tokens, softmax(s_h cos(angle between the query direction and the token direction)). This is a von Mises-Fisher
+  kernel with concentration exactly s_h.
+* **Window centre:** the mean direction of the window's weights at the true pose (t = 0.9), median over 40 test
+  images, expressed in the body frame.
+* **a_n = i_n(s_h) / i_0(s_h):** the share of an n-lobed signal that survives the window, where i_n is the modified
+  spherical Bessel function.
+* **Lobe band:** the rings (constant polar angle) where the token features carry the turn-coherent n-lobed pattern.
+  For each ring, A_r = sqrt(sum over channels c of |mean over the ring of c_pc exp(-i n psi_p)|^2), where:
+  * c_pc = mean over images i of f_ipc exp(i n theta_i) is the coherent part of channel c at token p;
+  * f_ipc is that channel's value at token p in image i;
+  * psi_p is the token's azimuth and theta_i the image's turn.
+
+  A_r is scaled to its maximum over rings. The band is the set of rings with A_r above half that maximum.
+
+![n-lobe patterns](figures/cosdir_nlobe_patterns.png)
+
+![window placement](figures/cosdir_window_placement.png)
+
+**1. The window directions are the same in every run, and they do not move during training.**
+* All 32 centres lie on one arc, the body's y-z half-plane (circles in the first figure). This is by construction:
+  the pose token gives the GATr only the vectors R e2 and R e3 (`pose_tokens=frame_pin`), and an equivariant layer
+  can form a query direction only as a combination of them.
+* Along that arc, every checkpoint has the same three groups:
+  * 19 to 23 centres near the rim (polar angle 65 to 85 degrees);
+  * 3 to 7 near the pole (below 25 degrees, inside the rings that cannot hold n lobes);
+  * 0 to 6 in the lobe band.
+* The 10-gon run's centres at epoch 10 are almost the same as at epoch 240. The breakthrough does not move a single
+  window onto the lobes.
+
+**2. The window widths are the same in successes and stalls when s_h is adequate.**
+* In every n = 10 or 13 run started at s_h 120 or 200, a_n is 0.5 to 0.65 per head, before and after the
+  breakthrough and in stalled runs.
+* Only two settings differ: spread s_h (a_n 0.14 to 0.78 across heads) and s_h 30 for the 7-gon (0.38). Both
+  stalled, which matches the earlier finding that sharp enough windows are necessary.
+* Above that threshold, width does not separate the outcomes.
+
+**3. What differs is the image features.** The first figure shows the n-lobed turn pattern itself. Each disc is the
+hemisphere seen from the optical axis (rim = 90 degrees), drawn in the body frame at turn 0. The colour is
+2 Re(c_p) for the channel whose coherent part winds n times around the rings most strongly.
+* In the 10-gon run, the pattern is irregular at epochs 10 to 150. It becomes clean, alternating 10 lobes on the
+  ring at 40 to 55 degrees by epoch 180, which is the breakthrough.
+* The 13-gon seed-1 run grows 13 lobes just outside the innermost ring that can hold them, between epochs 75 and 90.
+* The stalled 13-gon at 14x14 and the 10-gon with spread s_h show no n-lobed structure, only a blob near the inner
+  rings.
+* The stalled 7-gon runs show mainly the 14x14 grid's four-fold cross; the frozen-s_h one has lobes on one side only.
+
+So the windows are a fixed sampling grid set early by the architecture and s_h. A run breaks through when the
+features grow an n-lobed pattern under them. This is the amplitude u of the previous section, now drawn.
+
+Limits: window centres are taken from the angular term only. The full attention adds a scalar and a distance term,
+which can shift weight between rings. The lobe band uses a relative threshold (half the maximum), so for stalled runs,
+whose A_r is near the noise floor, the band marks noise. The checkpoints come from four settings, so successes and
+stalls are compared at equal settings only within the 10-gon and 13-gon runs over time.
+
 ## Conclusion
 
 * **Square and pentagon**: a training-schedule failure. Learning proceeds in steps separated by plateaus. The

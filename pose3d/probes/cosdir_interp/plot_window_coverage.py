@@ -87,7 +87,7 @@ fig.tight_layout(rect=(0, 0, 1, 0.96))
 fig.savefig(os.path.join(HERE, "..", "..", "reports", "figures", "cosdir_nlobe_patterns.png"), dpi=150); plt.close(fig)
 
 # figure 2: placement statistics
-fig, axs = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw=dict(wspace=0.35))
+fig, axs = plt.subplots(1, 3, figsize=(17, 5.2), gridspec_kw=dict(wspace=0.6))
 yl = [c[1] for c in CK]; yy = np.arange(len(CK))[::-1]
 ax = axs[0]
 for y0, (f, lab, st, *_) in zip(yy, CK):
