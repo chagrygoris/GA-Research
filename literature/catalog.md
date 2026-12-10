@@ -1,8 +1,8 @@
 # Clifford / geometric algebra deep learning: paper catalogue
 
-Generated from `literature/papers.yaml` on 2026-12-09 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
+Generated from `literature/papers.yaml` on 2026-12-10 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
 
-**290 accepted papers** (125 core, 108 adjacent, 57 context), 16 waiting in the inbox. Browse interactively: `literature/site/index.html`.
+**292 accepted papers** (125 core, 110 adjacent, 57 context), 12 waiting in the inbox. Browse interactively: `literature/site/index.html`.
 
 Relevance: **core** = geometric algebra inside the model or method; **adjacent** = GA-related machine learning or a GA method next to a learned component; **context** = cites or benchmarks against GA models without using one.
 
@@ -213,6 +213,7 @@ The Lorentz-equivariant geometric algebra transformer (L-GATr) line and other sp
 
 Image backbones, hyperspectral classification, registration, segmentation and enhancement.
 
+- **A robust misinformation-aware image forgery detection framework using a Pseudo-Label Clifford Graph Fusion Convolutional Neural Network with Goat Optimization** *(adjacent)* — Sujatha, Premnath, Ram. *Australian Journal of Forensic Sciences, 2026-11-03.* [doi](https://doi.org/10.1080/00450618.2026.2749498)
 - **Geometric algebra enhanced twin-branch contrastive network design for few-shot hyperspectral image classification** — Zhang, Cao, Liu. *Pattern Recognition, 2026-11-01.* [doi](https://doi.org/10.1016/j.patcog.2026.113549)
   GA-enhanced twin-branch contrastive network for few-shot hyperspectral classification.
 - **Subspace Clifford Networks** — Ji. *arXiv, 2026-10-27.* [arxiv](https://arxiv.org/abs/2610.37226)
@@ -234,6 +235,8 @@ Image backbones, hyperspectral classification, registration, segmentation and en
 
 Graph neural networks, sheaves, binding / vector-symbolic representations with Clifford structure.
 
+- **CasHyper: Modeling Multi-Factor Interactions and Asymmetric Influence in Cascade Prediction via Hypercomplex Algebra** *(adjacent)* — Wang, Chai, Huang, Jia. *arXiv, 2026-11-05.* [arxiv](https://arxiv.org/abs/2611.07585)
+  Cascade prediction aims to forecast the future evolution of information diffusion and is an important task in social network analysis. Most existing methods represent users and cascades in real-valued Euclidean spaces, which may offer limited capacity to model multi-factor interactions and asymmetric influence in complex diffusion processes. To address these challenges, we propose CasHyper, a hype — also: Sequence models, language and LLM tooling, Hypercomplex-valued networks
 - **ICE: Task-Aligned Clifford Latent Fields for Multimodal Graph Foundation Models** — anonymous. *arXiv; ICLR 2027 submission, 2026-09-24.* [arxiv](https://arxiv.org/abs/2609.29398) · [openreview](https://openreview.net/forum?id=wIfzslZuuF)
   Clifford latent fields whose higher-grade channels recover pair relations across multimodal foundation graphs.
 - **Recursive Binding on a Budget: Subspace Carving in Order-p Tensor Memories** *(adjacent)* — Pence, Yamada, Singh. *arXiv; ICML 2026 submission, 2026-06-10.* [arxiv](https://arxiv.org/abs/2606.11391) · [openreview](https://openreview.net/forum?id=Oc5d0gsRTs)
