@@ -33,6 +33,7 @@ from pose3d.models.encoders import (
     build_encoder,
     freeze_encoder,
     is_dense_backbone,
+    is_resnet,
 )
 from pose3d.models.ga_layers import TralaleroTralala
 from pose3d.models.stf_track import StfTower, stf_feature_blocks, stf_invariants
@@ -135,10 +136,19 @@ class ImageToMultivectors(nn.Module):
         self.backbone = build_encoder(encoder_type, pretrained=pretrained_backbone,
                                       depth_anything_model=depth_anything_model)
         if cond_tokens == "spherecloud" and dircloud_grid != 7:
-            from pose3d.models.encoders import dilate_last_stage
-            if dircloud_grid not in (14, 28):
-                raise ValueError("dircloud_grid must be 7, 14 or 28")
-            dilate_last_stage(self.backbone, stages=1 if dircloud_grid == 14 else 2)
+            if is_resnet(encoder_type):
+                from pose3d.models.encoders import dilate_last_stage
+                if dircloud_grid not in (14, 28):
+                    raise ValueError("dircloud_grid must be 7, 14 or 28 for a resnet backbone")
+                dilate_last_stage(self.backbone, stages=1 if dircloud_grid == 14 else 2)
+            elif self.backbone.output_shape[-1] != dircloud_grid:
+                # Only a resnet can be dilated to a different grid; any other dense backbone must
+                # already emit dircloud_grid x dircloud_grid natively (e.g. Depth Anything's ViT at
+                # 224px/patch14 gives a 16x16 map, so dircloud_grid=16 needs no change here).
+                raise ValueError(
+                    f"dircloud_grid={dircloud_grid} doesn't match {encoder_type}'s native "
+                    f"{self.backbone.output_shape[-1]}x{self.backbone.output_shape[-1]} map "
+                    "(only a resnet backbone can be dilated to a different grid)")
         self.frozen_backbone = bool(freeze_backbone)
         if self.frozen_backbone:
             freeze_encoder(self.backbone)
