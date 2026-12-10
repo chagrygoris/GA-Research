@@ -65,6 +65,7 @@ def _clifford_flow(cfg: Config, algebra) -> nn.Module:
                           s_channels=fl.gatr_s_channels, num_heads=fl.gatr_heads),
         stf_track=fl.stf_track, stf_lmax=fl.stf_lmax, stf_channels=fl.stf_channels,
         stf_inject=fl.stf_inject,
+        aux_turn_loss_weight=fl.aux_turn_loss_weight, aux_turn_lmax=fl.aux_turn_lmax,
     )
 
 

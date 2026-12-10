@@ -460,6 +460,13 @@ class FlowConfig:
     # symmetry, so the whole flow keeps the equivariance of the control); "frame": the components of R^T S_c, S in
     # the body frame of R (invariant when S and R are rotated from the left; not under conjugation).
     stf_inject: Literal["gram", "frame"] = "gram"
+    # Auxiliary turn-harmonic loss (models/aux_turn_loss.py, reports/cosdir_bottom_view.md "Why identical
+    # runs break through at different times"): for every L = 1..aux_turn_lmax, a learned per-ring complex
+    # readout of the sphere tokens' scalar features is pushed towards (cos L theta, sin L theta), theta the
+    # body's turn about the optical axis. Needs cond_tokens='spherecloud'; only correct for exact bottom
+    # views (tilt = 0). 0: off.
+    aux_turn_loss_weight: float = 0.0
+    aux_turn_lmax: int = 16
     # Path to Liu et al.'s Pascal3D+ matrix Fisher checkpoint (state_dict_119.pkl);
     # used only with Features.fisher_prior.
     fisher_checkpoint: Optional[str] = None

@@ -331,7 +331,9 @@ class CliffordFlow(nn.Module):
                  stf_track: bool = False,
                  stf_lmax: int = 3,
                  stf_channels: int = 8,
-                 stf_inject: str = "gram"):
+                 stf_inject: str = "gram",
+                 aux_turn_loss_weight: float = 0.0,
+                 aux_turn_lmax: int = 16):
         super().__init__()
         if stf_track and (vector_field != "gatr" or mlp_heads or fisher_checkpoint or cond_tokens != "pooled"
                           or pose_tokens != "rotor"):
@@ -429,6 +431,16 @@ class CliffordFlow(nn.Module):
             cond_in_features = self.adapter.n_mv
             if cond_tokens in clouds:
                 self.n_cond_mv = self.adapter.n_mv   # the cloud's size, not a free choice
+
+        self.aux_turn = None
+        self.aux_turn_loss_weight = float(aux_turn_loss_weight)
+        if self.aux_turn_loss_weight > 0:
+            if cond_tokens != "spherecloud":
+                raise ValueError("aux_turn_loss_weight needs cond_tokens='spherecloud' (models/aux_turn_loss.py "
+                                 "reads the sphere lift's fixed token directions, which only that head has)")
+            from pose3d.models.aux_turn_loss import RingFourierAux
+            self.aux_turn = RingFourierAux(self.adapter.conv_adapter.lift.points, scalars=dircloud_scalars,
+                                           Lmax=aux_turn_lmax)
 
         if condition_head == "none":
             # The so2 head already emits n_cond_mv honest multivectors (incl. the e3 axis token).
@@ -647,7 +659,15 @@ class CliffordFlow(nn.Module):
             get = getattr(torch, "get_autocast_dtype", None)
             amp_dtype = get(img.device.type) if get else torch.get_autocast_gpu_dtype()
         with torch.autocast(img.device.type, enabled=False):
-            return self._flow_loss(cond_mv, fisher_a, _full(rot_gt), rots_eq, n_eq, amp_dtype)
+            loss = self._flow_loss(cond_mv, fisher_a, _full(rot_gt), rots_eq, n_eq, amp_dtype)
+            if self.aux_turn is not None:
+                # Bottom views only (tilt = 0): see models/aux_turn_loss.py for why this breaks at a tilt.
+                from pose3d.models.aux_turn_loss import bottom_view_turn
+                P = self.aux_turn.M.shape[1]
+                sig = cond_mv[..., :P, 8:8 + self.aux_turn.mix.in_features]
+                theta = bottom_view_turn(rot_gt)
+                loss = loss + self.aux_turn_loss_weight * self.aux_turn(sig, theta)
+            return loss
 
     def _flow_loss(self, cond_mv, fisher_a, rot_gt, rots_eq, n_eq, amp_dtype=None):
         r1 = matrix_to_rotor(rot_gt)
