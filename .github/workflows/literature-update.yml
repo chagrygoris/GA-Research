@@ -73,6 +73,12 @@ jobs:
           fi
           git pull --rebase -q origin main
           git push -q origin HEAD:main
+      # Upload the page here, in the job that built it, so the artifact is registered before deploy starts.
+      - name: Upload the page artifact
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: literature/site
 
   deploy:
     # Pushes made with the workflow token do not trigger pages.yml, so the page is redeployed here.
@@ -84,14 +90,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: literature/site
       - id: deployment
         uses: actions/deploy-pages@v4

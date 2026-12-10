@@ -102,6 +102,40 @@
   .triage .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .triage button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 0.8rem; }
   .empty { color: var(--muted); padding: 32px 0; text-align: center; }
+
+  /* Sorting the inbox from the page: per-card decision form, a queue tray and the GitHub settings dialog. */
+  .decide { display: grid; gap: 8px; }
+  .decide select, .decide input[type="text"] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 0.85rem; }
+  .decide input[type="text"] { flex: 1 1 260px; min-width: 0; }
+  .chip.tpick { background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+  .chip.tpick[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .triage button.primary, #tray button.primary, dialog button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .triage .err { color: var(--accent); }
+  .triage .small { color: var(--muted); font-size: 0.78rem; }
+  .decided { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; background: var(--amber-soft); border-radius: 6px; padding: 6px 10px; }
+  .decided.stale { background: var(--accent-soft); }
+  .decided a { color: var(--accent); }
+  .ghbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+  .ghbtn.on { border-color: var(--amber); color: var(--amber); }
+  #tray { position: sticky; bottom: 0; z-index: 4; background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #tray[hidden] { display: none; }
+  #tray button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #tray #tray-text { font-weight: 600; }
+  #tray #tray-msg { color: var(--muted); font-size: 0.88rem; }
+  #tray #tray-msg.err { color: var(--accent); }
+  #tray a { color: var(--accent); font-size: 0.88rem; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); max-width: min(560px, calc(100vw - 32px)); padding: 18px 20px; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+  dialog h2 { font-family: var(--display); margin: 0 0 8px; font-size: 1.15rem; }
+  dialog ol { padding-left: 20px; margin: 8px 0; }
+  dialog li { margin: 3px 0; }
+  dialog label { display: grid; gap: 4px; margin: 10px 0; font-size: 0.9rem; }
+  dialog input { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); font-size: 0.85rem; }
+  dialog .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  dialog button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  dialog .note { color: var(--muted); font-size: 0.85rem; }
+  dialog a { color: var(--accent); }
   .foot { color: var(--muted); font-size: 0.82rem; margin-top: 28px; max-width: 72ch; }
   .foot code { font-family: var(--mono); font-size: 0.78rem; }
 
@@ -123,6 +157,7 @@
     <button role="tab" data-status="inbox" aria-selected="false">Inbox <span class="n"></span></button>
     <button role="tab" data-status="rejected" aria-selected="false">Rejected <span class="n"></span></button>
   </div>
+  <button class="ghbtn" id="gh" type="button" title="Sort the inbox from this page">Connect GitHub</button>
 </header>
 
 <div class="wrap">
@@ -146,6 +181,35 @@
   </main>
 </div>
 
+<div id="tray" hidden>
+  <span id="tray-text"></span>
+  <button class="primary" id="send" type="button">Send to GitHub</button>
+  <button id="clear-queue" type="button">Clear queue</button>
+  <span id="tray-msg" role="status"></span>
+</div>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Sort the inbox from this page</h2>
+  <p class="note">Your Accept and Reject decisions are sent to GitHub, where the <code>Literature triage</code> workflow applies them with
+    <code>python -m ga_lit decide</code>, commits <code>papers.yaml</code> and redeploys this page. That needs a GitHub token, made once:</p>
+  <ol class="note">
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>.</li>
+    <li>Repository access: <b>Only select repositories</b>, and pick this repository.</li>
+    <li>Permissions: <b>Actions: Read and write</b>. Nothing else.</li>
+    <li>Generate the token and paste it below.</li>
+  </ol>
+  <label>Repository <input id="cfg-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name"></label>
+  <label>Token <input id="cfg-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label>
+  <p class="note">The token stays in this browser's local storage and is sent only to api.github.com. It can start workflows in this one
+    repository and nothing more. Use <b>Forget token</b> on a shared computer.</p>
+  <p class="note err" id="cfg-msg"></p>
+  <div class="row">
+    <button id="cfg-forget" type="button">Forget token</button>
+    <button id="cfg-cancel" type="button">Cancel</button>
+    <button class="primary" id="cfg-save" type="button">Save</button>
+  </div>
+</dialog>
+
 <script>
 const DATA = /*__DATA__*/null;
 (function () {
@@ -155,6 +219,33 @@ const DATA = /*__DATA__*/null;
   const $ = id => document.getElementById(id);
   const relLabel = { core: 'core', adjacent: 'adjacent', context: 'context' };
   const venueLabel = { arxiv: 'arXiv', conference: 'Conference', journal: 'Journal', openreview: 'OpenReview submission', 'preprint-server': 'Preprint server', book: 'Book / LNCS', other: 'Other' };
+
+  // ---- Sorting the inbox from the page ------------------------------------------------------------------
+  // Decisions are queued in local storage, then sent as one batch to the "Literature triage" workflow
+  // (.github/workflows/literature-triage.yml) with the user's own fine-grained token. Sent decisions are
+  // remembered until a rebuilt page no longer lists the paper in the inbox.
+  const WORKFLOW = 'literature-triage.yml';
+  const FALLBACK_REPO = 'chagrygoris/GA-Research';
+  const STALE_MS = 20 * 60 * 1000;   // a sent decision still in the inbox after this long is probably lost
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  function defaultRepo() {
+    const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
+    return h.endsWith('.github.io') && seg ? h.split('.')[0] + '/' + seg : FALLBACK_REPO;
+  }
+  const cfg = Object.assign({ repo: defaultRepo(), token: '' }, store.get('ga-lit-github', {}));
+  let queue = store.get('ga-lit-queue', {});   // id -> decision, not sent yet
+  let sent = store.get('ga-lit-sent', {});     // id -> { d: decision, at: ms }
+  const inboxIds = new Set(papers.filter(p => p.status === 'inbox').map(p => p.id));
+  for (const id of Object.keys(queue)) if (!inboxIds.has(id)) delete queue[id];
+  for (const id of Object.keys(sent)) if (!inboxIds.has(id)) delete sent[id];
+  store.set('ga-lit-queue', queue); store.set('ga-lit-sent', sent);
+  const drafts = {};                            // id -> form state, kept across re-renders
+  function draftFor(p) { return drafts[p.id] || (drafts[p.id] = { relevance: 'core', topics: new Set(p.topics || []), summary: '', note: '', err: '' }); }
+  function describe(d) { return d.action === 'accept' ? 'accept as ' + d.relevance + ' · ' + (d.topics || []).join(', ') : 'reject' + (d.note ? ' · ' + d.note : ''); }
+  function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? u : '#'; }
 
   try { const h = location.hash.replace('#', ''); if (['accepted', 'inbox', 'rejected'].includes(h)) state.status = h; } catch (e) {}
   try { const s = localStorage.getItem('ga-lit-sort'); if (s) { state.sort = s; $('sort').value = s; } } catch (e) {}
@@ -205,36 +296,146 @@ const DATA = /*__DATA__*/null;
     const el = document.createElement('article');
     el.className = 'paper ' + (p.status === 'inbox' ? 'inbox' : (p.relevance === 'core' ? 'core' : ''));
     const linkOrder = ['arxiv', 'doi', 'openreview', 'code', 'url', 'inspire', 'pdf'];
-    const links = linkOrder.filter(k => (p.links || {})[k]).map(k => `<a href="${esc(p.links[k])}" target="_blank" rel="noopener">${k}</a>`).join('');
+    const links = linkOrder.filter(k => (p.links || {})[k]).map(k => `<a href="${esc(safeUrl(p.links[k]))}" target="_blank" rel="noopener">${k}</a>`).join('');
     const chips = (p.topics || []).map(t => `<button class="chip" data-topic="${esc(t)}">${esc((topics[t] || {}).name || t)}</button>`).join('');
     const rel = p.relevance ? `<span class="chip rel-${esc(p.relevance)}">${esc(p.relevance)}</span>` : '';
     const score = p.status === 'inbox' && p.triage ? `<span class="chip score">score ${esc(p.triage.score)}</span>` : '';
     let triage = '';
     if (p.status === 'inbox') {
       const t = p.triage || {};
-      triage = `<div class="triage">
-        <div>GA terms: <code>${esc((t.ga_terms || []).join(', ') || 'none')}</code>${(t.excluded_terms || []).length ? ` · exclusion hits: <code>${esc(t.excluded_terms.join(', '))}</code>` : ''} · found by <code>${esc((p.found_by || []).join('; '))}</code></div>
-        <div class="row">Decide in <code>literature/</code>:
-          <button data-copy="python -m ga_lit accept ${esc(p.id)} --relevance core --topics ${esc((p.topics || []).join(','))}">copy accept command</button>
-          <button data-copy="python -m ga_lit reject ${esc(p.id)} --note &quot;&quot;">copy reject command</button></div></div>`;
+      const evidence = `<div>GA terms: <code>${esc((t.ga_terms || []).join(', ') || 'none')}</code>${(t.excluded_terms || []).length ? ` · exclusion hits: <code>${esc(t.excluded_terms.join(', '))}</code>` : ''} · found by <code>${esc((p.found_by || []).join('; '))}</code></div>`;
+      const q = queue[p.id], s = sent[p.id];
+      let decide;
+      if (q) {
+        decide = `<div class="decided">Queued: ${esc(describe(q))} <button data-act="undo">Undo</button></div>`;
+      } else if (s && Date.now() - s.at > STALE_MS) {
+        decide = `<div class="decided stale">Sent ${esc(new Date(s.at).toLocaleString())}: ${esc(describe(s.d))}, but this page still lists it in the inbox.
+          <a href="${esc(runsUrl())}" target="_blank" rel="noopener">Check the run</a> <button data-act="requeue">Queue again</button></div>`;
+      } else if (s) {
+        decide = `<div class="decided">Sent ${esc(new Date(s.at).toLocaleTimeString())}: ${esc(describe(s.d))}. The page updates when
+          <a href="${esc(runsUrl())}" target="_blank" rel="noopener">the run</a> finishes, usually in a minute or two.</div>`;
+      } else {
+        const d = draftFor(p);
+        const rels = ['core', 'adjacent', 'context'].map(r => `<option value="${r}" ${d.relevance === r ? 'selected' : ''}>${r}</option>`).join('');
+        const picks = Object.keys(topics).map(tid => `<button type="button" class="chip tpick" data-pick="${esc(tid)}" aria-pressed="${d.topics.has(tid)}" title="${esc(topics[tid].name || tid)}">${esc(tid)}</button>`).join('');
+        decide = `<div class="decide">
+          <div class="row"><label>Relevance <select data-f="relevance" aria-label="Relevance">${rels}</select></label></div>
+          <div class="row" aria-label="Topics">${picks}</div>
+          <div class="row"><input type="text" data-f="summary" aria-label="Summary" maxlength="1000" placeholder="One-line summary (empty keeps the current text)" value="${esc(d.summary)}">
+            <button class="primary" data-act="accept">Accept</button></div>
+          <div class="row"><input type="text" data-f="note" aria-label="Why reject" maxlength="1000" placeholder="Why reject (optional)" value="${esc(d.note)}">
+            <button data-act="reject">Reject</button></div>
+          ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}
+          <div class="row small">Or decide in <code>literature/</code>:
+            <button data-copy="python -m ga_lit accept ${esc(p.id)} --relevance core --topics ${esc((p.topics || []).join(','))}">copy accept command</button>
+            <button data-copy="python -m ga_lit reject ${esc(p.id)} --note &quot;&quot;">copy reject command</button></div></div>`;
+      }
+      triage = `<div class="triage">${evidence}${decide}</div>`;
     }
     if (p.status === 'rejected' && p.notes) triage = `<div class="triage">Why rejected: ${esc(p.notes)}</div>`;
     el.innerHTML = `
-      <h3><a href="${esc(primaryLink(p))}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
+      <h3><a href="${esc(safeUrl(primaryLink(p)))}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
       <div class="meta"><span>${esc(authors(p.authors))}</span><span>·</span><span>${esc(p.venue || '')}</span><span>·</span><span class="date">${esc(p.date || '')}</span></div>
       ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ''}
       <div class="chips">${rel}${score}${chips}</div>
       <div class="links">${links}<span class="id">${esc(p.id)}</span></div>
       ${triage}`;
     el.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => { state.topics.clear(); state.topics.add(b.dataset.topic); render(); }));
+    if (p.status === 'inbox') wireDecision(el, p);
     el.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
       const text = b.dataset.copy; const done = () => { b.textContent = 'copied'; setTimeout(() => { b.textContent = b.textContent === 'copied' ? (text.includes(' accept ') ? 'copy accept command' : 'copy reject command') : b.textContent; }, 1500); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { window.getSelection().selectAllChildren(b.parentElement); });
     }));
     return el;
   }
+  function runsUrl() { return 'https://github.com/' + cfg.repo + '/actions/workflows/' + WORKFLOW; }
+  function saveQueue() { store.set('ga-lit-queue', queue); store.set('ga-lit-sent', sent); }
+  function wireDecision(el, p) {
+    const d = draftFor(p);
+    el.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', () => { d[inp.dataset.f] = inp.value; }));
+    el.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      const tid = b.dataset.pick; d.topics.has(tid) ? d.topics.delete(tid) : d.topics.add(tid);
+      b.setAttribute('aria-pressed', String(d.topics.has(tid)));
+    }));
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+      const act = b.dataset.act;
+      if (act === 'accept') {
+        if (!d.topics.size) { d.err = 'Pick at least one topic to accept.'; render(); return; }
+        queue[p.id] = { action: 'accept', relevance: d.relevance, topics: Object.keys(topics).filter(t => d.topics.has(t)).concat([...d.topics].filter(t => !topics[t])), summary: d.summary.trim() };
+      } else if (act === 'reject') {
+        queue[p.id] = { action: 'reject', note: d.note.trim() };
+      } else if (act === 'undo') {
+        delete queue[p.id];
+      } else if (act === 'requeue') {
+        queue[p.id] = sent[p.id].d; delete sent[p.id];
+      }
+      d.err = ''; saveQueue(); render();
+    }));
+  }
+  function trayMsg(text, isErr) { const m = $('tray-msg'); m.textContent = text; m.className = isErr ? 'err' : ''; }
+  function renderTray() {
+    const n = Object.keys(queue).length;
+    $('tray').hidden = n === 0 && !$('tray-msg').textContent;
+    $('tray-text').textContent = n ? n + (n === 1 ? ' decision' : ' decisions') + ' queued' : '';
+    $('send').hidden = $('clear-queue').hidden = n === 0;
+    $('gh').textContent = cfg.token ? 'GitHub connected' : 'Connect GitHub';
+    $('gh').classList.toggle('on', !!cfg.token);
+  }
+  async function sendQueue() {
+    if (!cfg.token) { openSettings(); return; }
+    const ids = Object.keys(queue);
+    if (!ids.length) return;
+    const decisions = ids.map(id => Object.assign({ id }, queue[id]));
+    const body = JSON.stringify({ ref: 'main', inputs: { decisions: JSON.stringify(decisions) } });
+    if (body.length > 60000) { trayMsg('Too much for one send. Send part of the queue first.', true); return; }
+    $('send').disabled = true; trayMsg('Sending…');
+    try {
+      const r = await fetch('https://api.github.com/repos/' + cfg.repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
+        method: 'POST', body,
+        headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+      });
+      if (r.ok) {
+        const at = Date.now();
+        for (const d of decisions) { const { id, ...rest } = d; sent[id] = { d: rest, at }; delete queue[id]; }
+        saveQueue();
+        trayMsg('Sent ' + decisions.length + ' to GitHub. The page updates when the run finishes.');
+      } else {
+        let detail = ''; try { detail = (await r.json()).message || ''; } catch (e) {}
+        const why = { 401: 'GitHub refused the token. It may have expired: paste a new one.',
+                      403: 'The token can\'t start workflows here. It needs Actions: Read and write on ' + cfg.repo + '.',
+                      404: 'GitHub can\'t find ' + WORKFLOW + ' in ' + cfg.repo + ', or the token can\'t see that repository.' }[r.status];
+        trayMsg((why || 'GitHub answered ' + r.status + '.') + (detail && !why ? ' ' + detail : '') + ' Nothing was sent.', true);
+      }
+    } catch (e) {
+      trayMsg('Could not reach GitHub. Check your connection. Nothing was sent.', true);
+    } finally {
+      $('send').disabled = false; render();
+    }
+  }
+  function openSettings() {
+    $('cfg-repo').value = cfg.repo; $('cfg-token').value = ''; $('cfg-msg').textContent = '';
+    $('cfg-token').placeholder = cfg.token ? 'saved, paste a new one to replace it' : 'github_pat_...';
+    if ($('settings').showModal) $('settings').showModal(); else $('settings').setAttribute('open', '');
+  }
+  function closeSettings() { if ($('settings').close) $('settings').close(); else $('settings').removeAttribute('open'); }
+  $('gh').addEventListener('click', openSettings);
+  $('cfg-cancel').addEventListener('click', closeSettings);
+  $('cfg-save').addEventListener('click', () => {
+    const repo = $('cfg-repo').value.trim(), token = $('cfg-token').value.trim();
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) { $('cfg-msg').textContent = 'Repository must look like owner/name.'; return; }
+    if (!token && !cfg.token) { $('cfg-msg').textContent = 'Paste the token first.'; return; }
+    cfg.repo = repo; if (token) cfg.token = token;
+    store.set('ga-lit-github', cfg); closeSettings(); trayMsg(''); render();
+  });
+  $('cfg-forget').addEventListener('click', () => {
+    cfg.token = ''; store.set('ga-lit-github', { repo: cfg.repo }); closeSettings(); render();
+  });
+  $('send').addEventListener('click', sendQueue);
+  $('clear-queue').addEventListener('click', () => { queue = {}; saveQueue(); trayMsg(''); render(); });
+
   function render() {
     renderFacets();
+    renderTray();
     document.querySelectorAll('#tabs button').forEach(b => {
       b.setAttribute('aria-selected', String(b.dataset.status === state.status));
       b.querySelector('.n').textContent = papers.filter(p => p.status === b.dataset.status).length;
@@ -247,7 +448,7 @@ const DATA = /*__DATA__*/null;
     if (!items.length) { list.innerHTML = '<div class="empty">Nothing matches these filters.</div>'; }
     for (const p of items) list.append(card(p));
     $('foot').innerHTML = state.status === 'inbox'
-      ? 'Inbox items were found by the weekly sweep and scored by keyword overlap; nothing here is accepted automatically. Review each, then run the copied command (or edit <code>papers.yaml</code>) and <code>python -m ga_lit render</code>.'
+      ? 'Inbox items were found by the daily sweep and scored by keyword overlap; nothing here is accepted automatically. Accept or Reject queues a decision; <b>Send to GitHub</b> applies the queue through the <code>Literature triage</code> workflow, which commits <code>papers.yaml</code> and rebuilds this page. Without a token, copy the command and run it in <code>literature/</code>.'
       : 'Source of truth: <code>literature/papers.yaml</code>. Relevance <b>core</b> = geometric algebra inside the model or method, <b>adjacent</b> = GA-related machine learning, <b>context</b> = cites or benchmarks against GA models.';
   }
   $('q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });
