@@ -30,6 +30,8 @@
   - crossref:Clifford convolution
   - crossref:Clifford equivariant neural
   - crossref:Clifford neural
+  - crossref:Clifford-valued neural networks
+  - crossref:Clifford algebra machine learning
   added: '2026-12-09'
 - id: doi:10.1007/s41478-026-01214-6
   title: $$\mu $$-weighted S-asymptotically $$(\omega ,c)$$-periodic solutions for Clifford-valued semi-linear delay
@@ -63,6 +65,7 @@
   - crossref:Clifford equivariant neural
   - crossref:Clifford neural
   - crossref:Clifford-valued neural networks
+  - crossref:Clifford algebra transformer
   added: '2026-12-05'
 - id: arxiv:2612.08297
   title: Clifford Convolutions for Optical Flow Estimation
