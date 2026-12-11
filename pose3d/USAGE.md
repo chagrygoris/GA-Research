@@ -118,7 +118,7 @@ The two seeded runs agree within 0.1 deg. The class-mean gap to 8.95 is the same
 bf16, and the first of them computes the reference's function, so the gap is most likely the seed:
 the class-mean is noisy (diningtable has 7 validation images).
 
-Details are in `reports/flash_clifford/`.
+
 
 ```bash
 poetry run python -m pose3d --path_to_datasets ... --no-backbone_bf16   # exact fp32, still compiled
@@ -189,7 +189,7 @@ reports no rotation error on SYMSOL.
 2..`--stf_lmax` (default 3, up to 6), `--stf_channels` (8) per rank, to `clifford_flow` with the GATr vector
 field. They carry the SO(3) degrees l >= 2 that multivectors cannot, are built from the grade-1 parts of the
 condition multivectors and reach the vector field as rotor-dependent invariant scalars (`--stf_inject gram|frame`).
-Design, tests, the SYMSOL protocol, run commands and the time estimates: `reports/symsol_stf/README.md`; runner:
+Run commands and time estimates for the STF track; runner:
 `notebooks/symsol-stf-runner.ipynb` (offline mode for the RTX kernels; the repo snapshot comes from
 `scripts/make_snapshot.py`).
 
