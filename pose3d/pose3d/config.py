@@ -487,6 +487,13 @@ class FlowConfig:
     # views (tilt = 0). 0: off.
     aux_turn_loss_weight: float = 0.0
     aux_turn_lmax: int = 16
+    # Which harmonics to use, comma-separated (e.g. "10": only the symmetry order of the 10-gon); empty: 1..aux_turn_lmax.
+    aux_turn_harmonics: str = ""
+    # "cells": mean squared error over every valid (ring, L) cell; "per_l": mean over the valid rings of each L, then
+    # over L, so each L weighs the same however many rings can hold it.
+    aux_turn_norm: Literal["cells", "per_l"] = "cells"
+    # Print the per-L auxiliary error averaged over this many training steps (rank 0); 0: off.
+    aux_turn_log_every: int = 50
     # Path to Liu et al.'s Pascal3D+ matrix Fisher checkpoint (state_dict_119.pkl);
     # used only with Features.fisher_prior.
     fisher_checkpoint: Optional[str] = None

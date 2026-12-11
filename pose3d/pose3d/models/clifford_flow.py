@@ -347,7 +347,10 @@ class CliffordFlow(nn.Module):
                  stf_channels: int = 8,
                  stf_inject: str = "gram",
                  aux_turn_loss_weight: float = 0.0,
-                 aux_turn_lmax: int = 16):
+                 aux_turn_lmax: int = 16,
+                 aux_turn_harmonics: str = "",
+                 aux_turn_norm: str = "cells",
+                 aux_turn_log_every: int = 0):
         super().__init__()
         if stf_track and (vector_field != "gatr" or mlp_heads or fisher_checkpoint or cond_tokens != "pooled"
                           or pose_tokens != "rotor"):
@@ -466,7 +469,9 @@ class CliffordFlow(nn.Module):
                                  "reads the sphere lift's fixed token directions, which only that head has)")
             from pose3d.models.aux_turn_loss import RingFourierAux
             self.aux_turn = RingFourierAux(self.adapter.conv_adapter.lift.points, scalars=dircloud_scalars,
-                                           Lmax=aux_turn_lmax)
+                                           Lmax=aux_turn_lmax,
+                                           harmonics=[int(L) for L in str(aux_turn_harmonics).split(",") if L.strip()],
+                                           norm=aux_turn_norm, log_every=aux_turn_log_every)
 
         if condition_head == "none":
             # The so2 head already emits n_cond_mv honest multivectors (incl. the e3 axis token).

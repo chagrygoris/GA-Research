@@ -48,15 +48,26 @@ class RingFourierAux(nn.Module):
           ring that can resolve them has > 32 tokens on the current nside=8 grid, i.e. > 2*16).
     """
 
-    def __init__(self, pts: torch.Tensor, scalars: int, Lmax: int = 16):
+    def __init__(self, pts: torch.Tensor, scalars: int, Lmax: int = 16, harmonics=None, norm: str = "cells",
+                 log_every: int = 0):
         super().__init__()
-        self.Lmax = Lmax
+        # harmonics: the L values used (default 1..Lmax). norm: "cells" averages the squared error over every valid
+        # (ring, L) cell, so an L with few valid rings weighs little; "per_l" averages over the valid rings of each L
+        # first and then over L, so every L weighs the same. log_every > 0: print the per-L loss averaged over that
+        # many training steps (rank 0 only).
+        if norm not in ("cells", "per_l"):
+            raise ValueError(f"norm must be 'cells' or 'per_l', got {norm!r}")
+        harmonics = list(range(1, Lmax + 1)) if not harmonics else sorted(int(L) for L in harmonics)
+        self.Lmax = len(harmonics)                                      # number of harmonics (channels per token)
+        self.norm = norm
+        self.log_every = int(log_every)
+        self.register_buffer("Ls", torch.tensor(harmonics, dtype=torch.float32), persistent=False)
         z = torch.round(pts[:, 2], decimals=4)
         zs = torch.unique(z, sorted=True).flip(0)                       # poles first
         ring_id = torch.searchsorted(-zs, -z)
         n_rings = len(zs)
         psi = torch.atan2(pts[:, 1], pts[:, 0])                         # (P,)
-        Ls = torch.arange(1, Lmax + 1, dtype=torch.float64)
+        Ls = torch.tensor(harmonics, dtype=torch.float64)
         L_psi = Ls[None, :] * psi[:, None].double()                     # (P, Lmax)
         self.register_buffer("cos_L_psi", L_psi.cos().float(), persistent=False)
         self.register_buffer("sin_L_psi", L_psi.sin().float(), persistent=False)
@@ -68,11 +79,16 @@ class RingFourierAux(nn.Module):
         valid = counts[:, None] > 2 * Ls[None, :].float()                # (n_rings, Lmax)
         self.register_buffer("valid", valid, persistent=False)
         self.n_valid = float(valid.sum().clamp(min=1).item())
-        self.mix = nn.Linear(scalars, 2 * Lmax)                         # per-token complex coeff, every L
+        if not bool(valid.any(0).all()):
+            raise ValueError(f"no ring has more than 2L tokens for L in {[L for L, v in zip(harmonics, valid.any(0)) if not v]}")
+        self.register_buffer("n_valid_per_l", valid.sum(0).clamp(min=1).float(), persistent=False)
+        self._log_sum = None
+        self._log_n = 0
+        self.mix = nn.Linear(scalars, 2 * self.Lmax)                        # per-token complex coeff, every L
         # Free (cos, sin) phase per (ring, L), initialised to the identity rotation (1, 0): initialising at
         # (0, 0) instead would make phase / |phase| degenerate (undefined direction, ill-conditioned
         # gradient) at the start of training.
-        init_phase = torch.zeros(n_rings, Lmax, 2)
+        init_phase = torch.zeros(n_rings, self.Lmax, 2)
         init_phase[..., 0] = 1.0
         self.phase = nn.Parameter(init_phase)
 
@@ -96,9 +112,28 @@ class RingFourierAux(nn.Module):
         ph_cos, ph_sin = ph[None, ..., 0], ph[None, ..., 1]              # (1, n_rings, Lmax)
         pred_re = c_re * ph_cos - c_im * ph_sin
         pred_im = c_re * ph_sin + c_im * ph_cos
-        Ls = torch.arange(1, self.Lmax + 1, device=theta.device, dtype=theta.dtype)
+        Ls = self.Ls.to(theta.dtype)
         target_re = torch.cos(Ls[None, :] * theta[:, None])              # (B, Lmax)
         target_im = torch.sin(Ls[None, :] * theta[:, None])
         sq = (pred_re - target_re[:, None, :]) ** 2 + (pred_im - target_im[:, None, :]) ** 2  # (B, n_rings, Lmax)
         mask = self.valid[None].to(sq.dtype)
+        per_l = (sq * mask).sum(dim=(0, 1)) / (B * self.n_valid_per_l)   # (n_L,) mean error of each L
+        if self.log_every > 0 and self.training:
+            self._log(per_l.detach())
+        if self.norm == "per_l":
+            return per_l.mean()
         return (sq * mask).sum() / (B * self.n_valid)
+
+    def _log(self, per_l):
+        """Rank 0 prints the per-L error every log_every steps: 1 = the readout predicts nothing (zero), 0 = the
+        n-lobed component is fully phase-locked to the turn. For an L that is not a multiple of the symmetry order
+        the target is random (a fresh equivalent pose per read), so about 1 is the best possible there."""
+        import os
+        if os.environ.get("RANK", "0") != "0":
+            return
+        self._log_sum = per_l if self._log_sum is None else self._log_sum + per_l
+        self._log_n += 1
+        if self._log_n >= self.log_every:
+            m = (self._log_sum / self._log_n).tolist()
+            print("AUXTURN " + " ".join(f"L{int(L)}={v:.4f}" for L, v in zip(self.Ls.tolist(), m)), flush=True)
+            self._log_sum, self._log_n = None, 0
