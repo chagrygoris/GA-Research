@@ -52,6 +52,8 @@ def _clifford_flow(cfg: Config, algebra) -> nn.Module:
         pose_tokens=fl.pose_tokens,
         pin_pose_encoding=fl.pin_pose_encoding,
         dircloud_scalars=fl.dircloud_scalars,
+        dircloud_nside=fl.dircloud_nside,
+        dircloud_grid=fl.dircloud_grid,
         dircloud_up_token=fl.dircloud_up_token,
         so3fourier=dict(lmax=fl.so3f_lmax, c_s=fl.so3f_s2_channels, c_f=fl.so3f_so3_channels,
                         hidden=fl.so3f_hidden, nside=fl.so3f_nside,
@@ -67,6 +69,9 @@ def _clifford_flow(cfg: Config, algebra) -> nn.Module:
                           s_channels=fl.gatr_s_channels, num_heads=fl.gatr_heads),
         stf_track=fl.stf_track, stf_lmax=fl.stf_lmax, stf_channels=fl.stf_channels,
         stf_inject=fl.stf_inject,
+        aux_turn_loss_weight=fl.aux_turn_loss_weight, aux_turn_lmax=fl.aux_turn_lmax,
+        aux_turn_harmonics=fl.aux_turn_harmonics, aux_turn_norm=fl.aux_turn_norm,
+        aux_turn_log_every=fl.aux_turn_log_every,
     )
 
 
@@ -104,6 +109,8 @@ def _dit_flow(cfg: Config, algebra) -> nn.Module:
         pose_lmax=fl.dit_pose_lmax,
         point_input=cfg.run.dataset in ("modelnet10_points", "symsol_points"),
         sphere_input=fl.dit_sphere_tokens,
+        cos_vector=fl.dit_cos_vector,
+        cos_scale=fl.dit_cos_scale,
         sphere_channels=fl.so3f_s2_channels,
         sphere_nside=fl.so3f_nside,
     )
@@ -127,6 +134,8 @@ def _i2s_real(cfg: Config, algebra) -> nn.Module:
     from pose3d.models.i2s_real import I2SReal
 
     return I2SReal(
+        grid=cfg.i2s.i2s_grid,
+        proj_rec_level=cfg.i2s.i2s_proj_rec_level,
         encoder_type=cfg.model.encoder,
         pretrained_backbone=cfg.features.pretrained_backbone,
         lmax=cfg.i2s.lmax,

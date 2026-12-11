@@ -363,6 +363,15 @@ class FlowConfig:
     cond_tokens: Literal["pooled", "so2", "dircloud", "spherecloud", "sphere", "points", "pointsphere",
                          "pointcloud", "pointgatrsphere", "spheregatr"] = "pooled"   # sphere: so3fourier / rotorcorr
     dircloud_scalars: int = 64
+    # With cond_tokens=spherecloud: HEALPix nside of the hemisphere the tokens sit on. 4: 88 points, at most 16 per
+    # ring around the optical axis (azimuthal frequencies below 8); 8: 368 points, up to 32 per ring.
+    dircloud_nside: int = 4
+    # With cond_tokens=spherecloud and a ResNet: side of the feature map the tokens are lifted from. 7: the ResNet's
+    # own map at 224 px. 14: its last stage runs at stride 1 with dilation 2 (models/encoders.dilate_last_stage; the
+    # pretrained weights are kept), so the map is 14x14 and the lift's Gaussian is narrowed in proportion. 28: the
+    # last two stages dilated (2 and 4), a 28x28 map (8 px per cell at 224 px), enough for the 13-gon's lobes
+    # (reports/cosdir_bottom_view.md).
+    dircloud_grid: int = 7
     # With cond_tokens=dircloud: also feed a constant image-up token (-e2). Breaks P1's exact 90 deg turn
     # symmetry, keeps the flip, and lets the head read in-plane orientation from the ResNet's channels
     # (models/dircloud_head.py; reports/symsol_p1_stall.md).
@@ -471,6 +480,20 @@ class FlowConfig:
     # symmetry, so the whole flow keeps the equivariance of the control); "frame": the components of R^T S_c, S in
     # the body frame of R (invariant when S and R are rotated from the left; not under conjugation).
     stf_inject: Literal["gram", "frame"] = "gram"
+    # Auxiliary turn-harmonic loss (models/aux_turn_loss.py, reports/cosdir_bottom_view.md "Why identical
+    # runs break through at different times"): for every L = 1..aux_turn_lmax, a learned per-ring complex
+    # readout of the sphere tokens' scalar features is pushed towards (cos L theta, sin L theta), theta the
+    # body's turn about the optical axis. Needs cond_tokens='spherecloud'; only correct for exact bottom
+    # views (tilt = 0). 0: off.
+    aux_turn_loss_weight: float = 0.0
+    aux_turn_lmax: int = 16
+    # Which harmonics to use, comma-separated (e.g. "10": only the symmetry order of the 10-gon); empty: 1..aux_turn_lmax.
+    aux_turn_harmonics: str = ""
+    # "cells": mean squared error over every valid (ring, L) cell; "per_l": mean over the valid rings of each L, then
+    # over L, so each L weighs the same however many rings can hold it.
+    aux_turn_norm: Literal["cells", "per_l"] = "cells"
+    # Print the per-L auxiliary error averaged over this many training steps (rank 0); 0: off.
+    aux_turn_log_every: int = 50
     # Path to Liu et al.'s Pascal3D+ matrix Fisher checkpoint (state_dict_119.pkl);
     # used only with Features.fisher_prior.
     fisher_checkpoint: Optional[str] = None
@@ -487,6 +510,11 @@ class FlowConfig:
     # DiT reads the SO(3)-Fourier head's input: 1x1 conv (so3f_s2_channels) + lift onto the so3f_nside hemisphere
     # points, one token per point (features + direction), instead of the pooled backbone vector.
     dit_sphere_tokens: bool = False
+    # --model dit_flow: in the vector field's attention, the first 3 dimensions of every head's query and key enter
+    # through s_h * cos(q, k) (s_h learnable per head, starting at dit_cos_scale, capped at 100), the rest through the
+    # usual dot product (models/dit_flow.CosVectorAttention; GATr cosdir's angular term in a DiT).
+    dit_cos_vector: bool = False
+    dit_cos_scale: float = 30.0
     # --model mlp_flow sizes (defaults: the original MLPFlow, ~1.28M params after a ResNet-50 with its conv
     # adapter). --no-mlp_conv_adapter feeds the pooled backbone vector, as DiTFlow.
     mlp_cond_hidden: int = 210
@@ -510,6 +538,11 @@ class I2SConfig:
     i2s_eval_rec_level: int = 3
     # i2s_real: apply ImageNet normalisation to the [0, 1] inputs.
     i2s_normalize: bool = True
+    # i2s_real: side of the ResNet feature map that is projected onto the sphere. 14 runs the ResNet's last stage at
+    # stride 1 with dilation 2 (models/encoders.dilate_last_stage) and narrows the projection's Gaussian to match.
+    i2s_grid: int = 7
+    # i2s_real: HEALPix level of the hemisphere points the map is projected onto (upstream: 2 = 104 points; 3 = 400).
+    i2s_proj_rec_level: int = 2
     # wignerd: weights w_l of the frequency-domain MSE (paper eq. 4; the paper does not spell them out).
     # "unit": 1 / (2l+1)^2, so every degree's block of the target has unit squared norm (flat_wigner scales
     # degree l by sqrt(2l+1)); "uniform": all 1, which lets the high degrees dominate.

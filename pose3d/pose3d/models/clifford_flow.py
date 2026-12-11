@@ -33,6 +33,7 @@ from pose3d.models.encoders import (
     build_encoder,
     freeze_encoder,
     is_dense_backbone,
+    is_resnet,
 )
 from pose3d.models.ga_layers import TralaleroTralala
 from pose3d.models.stf_track import StfTower, stf_feature_blocks, stf_invariants
@@ -85,6 +86,8 @@ class ImageToMultivectors(nn.Module):
                  so2_split_norm: bool = False,
                  so2_tokens: int = 0,
                  dircloud_scalars: int = 64,
+                 dircloud_nside: int = 4,
+                 dircloud_grid: int = 7,
                  dircloud_up_token: bool = False,
                  sphere: dict = None,
                  points: int = 0):
@@ -132,6 +135,20 @@ class ImageToMultivectors(nn.Module):
             return
         self.backbone = build_encoder(encoder_type, pretrained=pretrained_backbone,
                                       depth_anything_model=depth_anything_model)
+        if cond_tokens == "spherecloud" and dircloud_grid != 7:
+            if is_resnet(encoder_type):
+                from pose3d.models.encoders import dilate_last_stage
+                if dircloud_grid not in (14, 28):
+                    raise ValueError("dircloud_grid must be 7, 14 or 28 for a resnet backbone")
+                dilate_last_stage(self.backbone, stages=1 if dircloud_grid == 14 else 2)
+            elif self.backbone.output_shape[-1] != dircloud_grid:
+                # Only a resnet can be dilated to a different grid; any other dense backbone must
+                # already emit dircloud_grid x dircloud_grid natively (e.g. Depth Anything's ViT at
+                # 224px/patch14 gives a 16x16 map, so dircloud_grid=16 needs no change here).
+                raise ValueError(
+                    f"dircloud_grid={dircloud_grid} doesn't match {encoder_type}'s native "
+                    f"{self.backbone.output_shape[-1]}x{self.backbone.output_shape[-1]} map "
+                    "(only a resnet backbone can be dilated to a different grid)")
         self.frozen_backbone = bool(freeze_backbone)
         if self.frozen_backbone:
             freeze_encoder(self.backbone)
@@ -165,7 +182,8 @@ class ImageToMultivectors(nn.Module):
             # P1's cloud from the image2sphere lift: the 88 hemisphere points and their lifted signal, plus the
             # e3 axis, packed (B, 89, 8 + dircloud_scalars + 1); see models/dircloud_head.py.
             from pose3d.models.dircloud_head import SphereCloudHead
-            self.conv_adapter = SphereCloudHead(backbone_channels, scalars=dircloud_scalars)
+            self.conv_adapter = SphereCloudHead(backbone_channels, scalars=dircloud_scalars, nside=dircloud_nside,
+                                                grid=dircloud_grid)
             self.n_mv = self.conv_adapter.n_tokens
             return
         if cond_tokens == "spheregatr":
@@ -313,6 +331,8 @@ class CliffordFlow(nn.Module):
                  pose_tokens: str = "rotor",
                  pin_pose_encoding: str = "frame",
                  dircloud_scalars: int = 64,
+                 dircloud_nside: int = 4,
+                 dircloud_grid: int = 7,
                  dircloud_up_token: bool = False,
                  so3fourier: dict = None,
                  rotorcorr: dict = None,
@@ -325,7 +345,12 @@ class CliffordFlow(nn.Module):
                  stf_track: bool = False,
                  stf_lmax: int = 3,
                  stf_channels: int = 8,
-                 stf_inject: str = "gram"):
+                 stf_inject: str = "gram",
+                 aux_turn_loss_weight: float = 0.0,
+                 aux_turn_lmax: int = 16,
+                 aux_turn_harmonics: str = "",
+                 aux_turn_norm: str = "cells",
+                 aux_turn_log_every: int = 0):
         super().__init__()
         if stf_track and (vector_field != "gatr" or mlp_heads or fisher_checkpoint or cond_tokens != "pooled"
                           or pose_tokens != "rotor"):
@@ -424,7 +449,8 @@ class CliffordFlow(nn.Module):
                 conv_adapter=conv_adapter, bf16=backbone_bf16, cond_tokens=cond_tokens, so2_channels=so2_channels,
                 so2_up_token=so2_up_token, so2_split_norm=so2_split_norm,
                 so2_tokens=n_cond_mv if condition_head == "none" else 0,
-                dircloud_scalars=dircloud_scalars, dircloud_up_token=dircloud_up_token,
+                dircloud_scalars=dircloud_scalars, dircloud_nside=dircloud_nside, dircloud_grid=dircloud_grid,
+                dircloud_up_token=dircloud_up_token,
                 sphere=(dict({k: rc[k] for k in ("c_s", "nside") if k in rc}, lift_only=True)
                         if vector_field == "rotorcorr" else
                         dict({k: so3f[k] for k in ("c_s", "c_f", "lmax", "nside") if k in so3f},
@@ -434,6 +460,18 @@ class CliffordFlow(nn.Module):
             cond_in_features = self.adapter.n_mv
             if cond_tokens in clouds:
                 self.n_cond_mv = self.adapter.n_mv   # the cloud's size, not a free choice
+
+        self.aux_turn = None
+        self.aux_turn_loss_weight = float(aux_turn_loss_weight)
+        if self.aux_turn_loss_weight > 0:
+            if cond_tokens != "spherecloud":
+                raise ValueError("aux_turn_loss_weight needs cond_tokens='spherecloud' (models/aux_turn_loss.py "
+                                 "reads the sphere lift's fixed token directions, which only that head has)")
+            from pose3d.models.aux_turn_loss import RingFourierAux
+            self.aux_turn = RingFourierAux(self.adapter.conv_adapter.lift.points, scalars=dircloud_scalars,
+                                           Lmax=aux_turn_lmax,
+                                           harmonics=[int(L) for L in str(aux_turn_harmonics).split(",") if L.strip()],
+                                           norm=aux_turn_norm, log_every=aux_turn_log_every)
 
         if condition_head == "none":
             # The so2 head already emits n_cond_mv honest multivectors (incl. the e3 axis token).
@@ -659,7 +697,15 @@ class CliffordFlow(nn.Module):
             get = getattr(torch, "get_autocast_dtype", None)
             amp_dtype = get(img.device.type) if get else torch.get_autocast_gpu_dtype()
         with torch.autocast(img.device.type, enabled=False):
-            return self._flow_loss(cond_mv, fisher_a, _full(rot_gt), rots_eq, n_eq, amp_dtype)
+            loss = self._flow_loss(cond_mv, fisher_a, _full(rot_gt), rots_eq, n_eq, amp_dtype)
+            if self.aux_turn is not None:
+                # Bottom views only (tilt = 0): see models/aux_turn_loss.py for why this breaks at a tilt.
+                from pose3d.models.aux_turn_loss import bottom_view_turn
+                P = self.aux_turn.M.shape[1]
+                sig = cond_mv[..., :P, 8:8 + self.aux_turn.mix.in_features]
+                theta = bottom_view_turn(rot_gt)
+                loss = loss + self.aux_turn_loss_weight * self.aux_turn(sig, theta)
+            return loss
 
     def _flow_loss(self, cond_mv, fisher_a, rot_gt, rots_eq, n_eq, amp_dtype=None):
         r1 = matrix_to_rotor(rot_gt)
