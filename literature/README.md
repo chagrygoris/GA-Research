@@ -39,23 +39,25 @@ GitHub Pages only serves files, so the page does not change `papers.yaml` itself
 
 1. **Accept** or **Reject** on an inbox card queues the decision in your browser (local storage). Queued
    decisions survive a reload and can be undone.
-2. **Send to GitHub** starts the `Literature triage` workflow
-   (`.github/workflows/literature-triage.yml`) through the GitHub API, with the whole queue as one JSON
-   input.
-3. The workflow runs `python -m ga_lit decide` on the batch, which checks every decision first (known id,
-   valid relevance and topics) and changes nothing if one is wrong. It then renders, commits to `main` and
-   redeploys the page, usually within a minute or two. It shares the sweep's concurrency group, so the two
-   never write `papers.yaml` at the same time. Decisions for papers that already left the inbox are skipped,
-   so sending a batch twice is harmless. If a sent decision is still in the inbox 20 minutes later, the card
-   says so and offers **Queue again**.
+2. **Send as GitHub issue** opens a new GitHub issue titled *Literature triage: ...*, prefilled with the
+   queue as a JSON list in a ```json block. Press **Submit new issue** there. No token is involved: the issue
+   is opened with your own GitHub login, so any device where you are signed in to GitHub works. A long queue
+   is split over several issues (press Send again for the rest), because GitHub limits the length of a
+   new-issue address.
+3. Once a day at 05:03 UTC, twenty minutes before the sweep, the `Literature triage` workflow
+   (`.github/workflows/literature-triage.yml`) collects the open triage issues **opened by the repository
+   owner** (anyone else's are ignored) and applies them, oldest first, with `python -m ga_lit issues`. Each
+   issue is checked on its own (known id, valid relevance and topics), so a bad issue changes nothing and
+   does not hold back the others. The workflow renders, commits once to `main`, redeploys the page and
+   closes every issue it handled with a comment listing what was accepted, rejected or skipped, or why it
+   was not applied. It shares the sweep's concurrency group, so the two never write `papers.yaml` at the same
+   time. Decisions for papers that already left the inbox are skipped, so sending a batch twice is harmless.
+   **Run workflow** on the workflow's Actions page applies the open issues right away.
+4. A sent card offers **Queue again** (for example if you closed the GitHub tab without submitting). If a
+   sent decision is still in the inbox 30 hours later, the card says that a daily run has passed.
 
-**One-time setup.** Click **Connect GitHub** at the top of the page and paste a fine-grained personal access
-token made at <https://github.com/settings/personal-access-tokens/new> with *Repository access: only this
-repository* and *Permissions: Actions: Read and write*, nothing else. The token is kept only in that
-browser's local storage and is sent only to `api.github.com`; it can start workflows in this repository and
-cannot edit files directly. The page loads no outside scripts (its content security policy allows network
-requests to `api.github.com` only). Use **Forget token** on a shared computer, and give the token an
-expiry date.
+The page sends nothing to any server itself (its content security policy allows no network requests); it
+only opens the GitHub page. Issues are public, like the repository.
 
 The same batch format works from the terminal:
 

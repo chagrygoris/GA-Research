@@ -1,21 +1,23 @@
 name: Literature triage
 
 # Applies the accept / reject decisions made in the Inbox tab of the literature page
-# (https://chagrygoris.github.io/GA-Research/#inbox). The page starts this workflow through the GitHub API
-# with a fine-grained token that the user pastes into the page once; the token can only start workflows,
-# so every change to the database still goes through `python -m ga_lit decide`, its checks and a commit.
-# The decisions arrive as one JSON list (format: `apply_decisions` in literature/ga_lit/cli.py).
+# (https://chagrygoris.github.io/GA-Research/#inbox). The page's Send button opens a prefilled GitHub issue
+# titled "Literature triage: ..." with the decisions in a ```json block; no token is involved, the issue is
+# opened with the user's own GitHub login. Once a day, before the sweep, this workflow collects the open
+# triage issues opened by the repository owner, applies them with `python -m ga_lit issues` (each issue is
+# checked on its own, format: `apply_decisions` in literature/ga_lit/cli.py), commits once to main,
+# redeploys the page and closes each issue with a comment saying what was done. Issues opened by anyone
+# else are ignored. "Run workflow" on the Actions tab applies the open issues right away.
 # See "Sorting the inbox from the page" in literature/README.md.
 
 on:
+  schedule:
+    - cron: "3 5 * * *"   # daily at 05:03 UTC, twenty minutes before the sweep
   workflow_dispatch:
-    inputs:
-      decisions:
-        description: "JSON list of decisions, sent by the literature page"
-        required: true
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -28,6 +30,8 @@ jobs:
   apply:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.apply.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,13 +40,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml
-      - name: Apply the decisions and commit them to main
+      - name: Apply the open triage issues and commit them to main
+        id: apply
         env:
-          # Passed through the environment, never pasted into the script, so the text cannot run as shell code.
-          DECISIONS: ${{ inputs.decisions }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -o pipefail
-          printf '%s' "$DECISIONS" > "$RUNNER_TEMP/decisions.json"
+          CHANGED=false
+          # Open issues created by the owner; the CLI keeps only "Literature triage" titles and drops pull requests.
+          gh api "repos/$REPO/issues?state=open&creator=$OWNER&per_page=100" > "$RUNNER_TEMP/issues.json"
           git config user.name "literature-triage[bot]"
           git config user.email "literature-triage@users.noreply.github.com"
           # Retry if someone pushed to main in the meantime: start again from the new main each time.
@@ -50,23 +58,48 @@ jobs:
           for attempt in 1 2 3; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            (cd literature && python -m ga_lit decide "$RUNNER_TEMP/decisions.json" | tee "$RUNNER_TEMP/done.txt")
+            (cd literature && python -m ga_lit issues "$RUNNER_TEMP/issues.json" --owner "$OWNER" --report "$RUNNER_TEMP/report.json" | tee "$RUNNER_TEMP/done.txt")
             git add literature/papers.yaml literature/site/index.html literature/catalog.md
             if git diff --cached --quiet -- literature/papers.yaml; then
-              echo "Nothing to commit: every item was already decided."
+              echo "Nothing to commit."
               break
             fi
-            ACC=$(grep -c '^accepted' "$RUNNER_TEMP/done.txt" || true)
-            REJ=$(grep -c '^rejected' "$RUNNER_TEMP/done.txt" || true)
+            ACC=$(grep -c '^    accepted' "$RUNNER_TEMP/done.txt" || true)
+            REJ=$(grep -c '^    rejected' "$RUNNER_TEMP/done.txt" || true)
             { echo "Literature triage from the page: $ACC accepted, $REJ rejected"; echo; cat "$RUNNER_TEMP/done.txt"; } > "$RUNNER_TEMP/message.txt"
             git commit -q -F "$RUNNER_TEMP/message.txt"
-            if git push -q origin HEAD:main; then break; fi
+            if git push -q origin HEAD:main; then CHANGED=true; break; fi
             if [ "$attempt" = 3 ]; then echo "Could not push after 3 attempts"; exit 1; fi
             sleep 5
           done
-          { echo "## Literature triage"; echo; sed 's/^/- /' "$RUNNER_TEMP/done.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          { echo "## Literature triage"; echo; echo '```'; cat "$RUNNER_TEMP/done.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on and close each triage issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Only after the commit reached main (a failed push stops the job before this step).
+          python - "$RUNNER_TEMP/report.json" "$RUNNER_TEMP" <<'PY'
+          import json, sys, pathlib
+          report = json.load(open(sys.argv[1]))
+          out = pathlib.Path(sys.argv[2])
+          for number, r in report.items():
+              head = ("Applied in the daily triage run:" if r["applied"]
+                      else "Not applied, nothing was changed. Queue the decisions again on the page and send a new issue:")
+              text = head + "\n\n" + "\n".join("- " + line for line in r["lines"])
+              (out / f"comment-{number}.md").write_text(text)
+              (out / f"reason-{number}.txt").write_text("completed" if r["applied"] else "not_planned")
+          PY
+          for f in "$RUNNER_TEMP"/comment-*.md; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .md); n=${n#comment-}
+            gh api -X POST "repos/$REPO/issues/$n/comments" -F body=@"$f" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason="$(cat "$RUNNER_TEMP/reason-$n.txt")" > /dev/null
+          done
       # Upload the page in this job, as in literature-update.yml, so the deploy job always finds it.
       - name: Upload the page artifact
+        if: steps.apply.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: literature/site
@@ -74,6 +107,7 @@ jobs:
   deploy:
     # Pushes made with the workflow token do not trigger pages.yml, so the page is redeployed here.
     needs: apply
+    if: needs.apply.outputs.changed == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

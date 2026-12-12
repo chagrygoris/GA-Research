@@ -13,6 +13,11 @@ reject   ``reject ID [--note "..."]`` moves an item to rejected (kept so it is n
 decide   ``decide FILE`` applies a JSON list of accept / reject decisions in one go (``-`` reads stdin). It is
          what the Inbox tab of the web page sends through ``.github/workflows/literature-triage.yml``; see
          ``apply_decisions`` for the format.
+issues   ``issues FILE --owner LOGIN --report OUT`` applies the decisions in open "Literature triage" GitHub
+         issues (the JSON list the issues API returns, ``-`` reads stdin). The Inbox tab of the web page opens
+         such an issue; the daily ``.github/workflows/literature-triage.yml`` run applies them. Only issues
+         opened by ``--owner`` count. Each issue is checked on its own, so one bad issue does not hold back the
+         others. ``OUT`` gets a JSON report: issue number -> {"applied": bool, "lines": [...]}.
 stats    print counts by status, relevance and topic.
 validate check the database for schema problems and duplicate keys.
 """
@@ -20,6 +25,7 @@ validate check the database for schema problems and duplicate keys.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from datetime import date, timedelta
 
@@ -233,6 +239,76 @@ def cmd_decide(args: argparse.Namespace) -> int:
     return 0
 
 
+ISSUE_TITLE = "Literature triage"
+_JSON_BLOCK = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.S)
+
+
+def decisions_from_issue(body: str | None) -> object:
+    """Return the decisions in the first ```json block of an issue body (raises ValueError if there is none)."""
+    m = _JSON_BLOCK.search(body or "")
+    if not m:
+        raise ValueError("no ```json block with decisions in the issue")
+    try:
+        return json.loads(m.group(1))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"the decisions are not valid JSON: {e}") from None
+
+
+def apply_issues(db: PaperDB, issues: object, owner: str) -> dict[int, dict]:
+    """Apply the decisions of each triage issue opened by ``owner``, oldest first; return a report per issue.
+
+    Issues opened by anyone else, pull requests and issues whose title does not start with ``ISSUE_TITLE``
+    are ignored and left untouched. An issue whose decisions fail the checks of ``apply_decisions`` changes
+    nothing and is reported with ``applied: False`` and its errors.
+    """
+    report: dict[int, dict] = {}
+    if not isinstance(issues, list):
+        return report
+    mine = [i for i in issues
+            if isinstance(i, dict) and "pull_request" not in i
+            and str((i.get("user") or {}).get("login", "")).lower() == owner.lower()
+            and str(i.get("title", "")).startswith(ISSUE_TITLE)
+            and isinstance(i.get("number"), int)]
+    for issue in sorted(mine, key=lambda i: i["number"]):
+        try:
+            decisions = decisions_from_issue(issue.get("body"))
+        except ValueError as e:
+            report[issue["number"]] = {"applied": False, "lines": [str(e)]}
+            continue
+        done, errors = apply_decisions(db, decisions)
+        if errors and done:
+            # The batch passed its checks and was applied, but the database no longer validates: stop the run.
+            raise RuntimeError(f"issue #{issue['number']} left the database invalid: " + "; ".join(errors))
+        if errors:
+            report[issue["number"]] = {"applied": False, "lines": errors}
+        else:
+            report[issue["number"]] = {"applied": True, "lines": done}
+    return report
+
+
+def cmd_issues(args: argparse.Namespace) -> int:
+    raw = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
+    db = PaperDB.load()
+    report = apply_issues(db, json.loads(raw), args.owner)
+    for number, r in report.items():
+        print(f"#{number}: {'applied' if r['applied'] else 'NOT applied'}")
+        for line in r["lines"]:
+            print("   ", line)
+    if not report:
+        print("no open triage issues")
+    with open(args.report, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1)
+    if any(r["applied"] for r in report.values()):
+        problems = db.validate()
+        if problems:
+            for p in problems:
+                print("ERROR", p, file=sys.stderr)
+            return 1
+        db.save()
+        render_all(db)
+    return 0
+
+
 def cmd_stats(_: argparse.Namespace) -> int:
     db = PaperDB.load()
     from collections import Counter
@@ -287,6 +363,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("decide")
     p.add_argument("file", help="JSON file with a list of decisions, or - for stdin")
     p.set_defaults(func=cmd_decide)
+
+    p = sub.add_parser("issues")
+    p.add_argument("file", help="JSON list of issues from the GitHub issues API, or - for stdin")
+    p.add_argument("--owner", required=True, help="only issues opened by this GitHub login count")
+    p.add_argument("--report", required=True, help="where to write the JSON report per issue")
+    p.set_defaults(func=cmd_issues)
 
     sub.add_parser("stats").set_defaults(func=cmd_stats)
     sub.add_parser("validate").set_defaults(func=cmd_validate)

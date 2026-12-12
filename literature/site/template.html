@@ -75,10 +75,8 @@
   .tabs button:hover { color: var(--fg); }
   .tabs button[aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
   .tabs button .n { color: var(--faint); font-weight: 400; margin-left: 5px; font-size: 0.85rem; }
-  .ghbtn { border: 0; background: none; padding: 6px 0; color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
+  .ghbtn { padding: 6px 0; color: var(--muted); font-size: 0.88rem; white-space: nowrap; text-decoration: none; }
   .ghbtn:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
-  .ghbtn.on { color: var(--accent); }
-  .ghbtn.on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 2px; }
 
   .wrap {
     display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: 56px;
@@ -161,8 +159,8 @@
   .chip.tpick { border: 1px solid var(--rule); background: var(--surface); border-radius: 3px; padding: 2px 8px; font-size: 0.8rem; color: var(--muted); }
   .chip.tpick:hover { text-decoration: none; color: var(--fg); border-color: var(--muted); }
   .chip.tpick[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-  .triage button.primary, #tray button.primary, dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .triage button.primary:hover, #tray button.primary:hover, dialog button.primary:hover { filter: brightness(1.08); }
+  .triage button.primary, #tray button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .triage button.primary:hover, #tray button.primary:hover { filter: brightness(1.08); }
   .triage .err { color: var(--warn); }
   .triage .small { color: var(--muted); font-size: 0.8rem; }
   .triage .small button { padding: 1px 8px; font-size: 0.78rem; }
@@ -180,19 +178,6 @@
   #tray #tray-msg.err { opacity: 1; color: #f1b3a4; }
   #tray a { color: inherit; text-decoration: underline; font-size: 0.88rem; }
 
-  dialog { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); max-width: min(540px, calc(100vw - 32px)); padding: 24px 26px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18); }
-  dialog::backdrop { background: rgba(20, 18, 15, 0.4); }
-  dialog h2 { font-family: var(--serif); font-weight: 600; margin: 0 0 10px; font-size: 1.25rem; }
-  dialog ol { padding-left: 20px; margin: 10px 0; }
-  dialog li { margin: 4px 0; }
-  dialog label { display: grid; gap: 4px; margin: 12px 0; font-size: 0.88rem; color: var(--muted); }
-  dialog input { padding: 7px 10px; border: 1px solid var(--rule); border-radius: 3px; background: var(--surface); font-family: var(--mono); font-size: 0.85rem; color: var(--fg); }
-  dialog .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
-  dialog button { border: 1px solid var(--rule); background: var(--surface); border-radius: 3px; padding: 6px 14px; font-size: 0.9rem; }
-  dialog .note { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
-  dialog .err { color: var(--warn); }
-  dialog code { font-family: var(--mono); font-size: 0.8rem; }
   .foot { color: var(--muted); font-size: 0.85rem; margin-top: 36px; max-width: 70ch; line-height: 1.55; }
   .foot code { font-family: var(--mono); font-size: 0.78rem; }
 
@@ -220,7 +205,7 @@
     <button role="tab" data-status="rejected" aria-selected="false">Rejected<span class="n"></span></button>
   </div>
   <div class="search"><input id="q" type="search" placeholder="Search titles, authors, summaries, ids" aria-label="Search papers"></div>
-  <button class="ghbtn" id="gh" type="button" title="Sort the inbox from this page">Connect GitHub</button>
+  <a class="ghbtn" id="gh" href="#" target="_blank" rel="noopener" title="Decisions sent as GitHub issues, applied once a day">Triage issues</a>
 </div></header>
 
 <div class="wrap">
@@ -247,32 +232,11 @@
 
 <div id="tray" hidden>
   <span id="tray-text"></span>
-  <button class="primary" id="send" type="button">Send to GitHub</button>
+  <button class="primary" id="send" type="button">Send as GitHub issue</button>
   <button id="clear-queue" type="button">Clear queue</button>
   <span id="tray-msg" role="status"></span>
 </div>
 
-<dialog id="settings" aria-labelledby="settings-title">
-  <h2 id="settings-title">Sort the inbox from this page</h2>
-  <p class="note">Your Accept and Reject decisions are sent to GitHub, where the <code>Literature triage</code> workflow applies them with
-    <code>python -m ga_lit decide</code>, commits <code>papers.yaml</code> and redeploys this page. That needs a GitHub token, made once:</p>
-  <ol class="note">
-    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>.</li>
-    <li>Repository access: <b>Only select repositories</b>, and pick this repository.</li>
-    <li>Permissions: <b>Actions: Read and write</b>. Nothing else.</li>
-    <li>Generate the token and paste it below.</li>
-  </ol>
-  <label>Repository <input id="cfg-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name"></label>
-  <label>Token <input id="cfg-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label>
-  <p class="note">The token stays in this browser's local storage and is sent only to api.github.com. It can start workflows in this one
-    repository and nothing more. Use <b>Forget token</b> on a shared computer.</p>
-  <p class="note err" id="cfg-msg"></p>
-  <div class="row">
-    <button id="cfg-forget" type="button">Forget token</button>
-    <button id="cfg-cancel" type="button">Cancel</button>
-    <button class="primary" id="cfg-save" type="button">Save</button>
-  </div>
-</dialog>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -287,12 +251,14 @@ const DATA = /*__DATA__*/null;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // ---- Sorting the inbox from the page ------------------------------------------------------------------
-  // Decisions are queued in local storage, then sent as one batch to the "Literature triage" workflow
-  // (.github/workflows/literature-triage.yml) with the user's own fine-grained token. Sent decisions are
-  // remembered until a rebuilt page no longer lists the paper in the inbox.
-  const WORKFLOW = 'literature-triage.yml';
+  // Decisions are queued in local storage, then sent as a prefilled GitHub issue that the user submits with
+  // their own GitHub login (no token). Once a day the "Literature triage" workflow
+  // (.github/workflows/literature-triage.yml) applies the open triage issues opened by the repository owner
+  // and closes them. Sent decisions are remembered until a rebuilt page no longer lists the paper in the inbox.
+  const ISSUE_TITLE = 'Literature triage';
+  const MAX_URL = 7500;              // GitHub's new-issue page refuses much longer addresses
   const FALLBACK_REPO = 'chagrygoris/GA-Research';
-  const STALE_MS = 20 * 60 * 1000;   // a sent decision still in the inbox after this long is probably lost
+  const STALE_MS = 30 * 60 * 60 * 1000;   // a sent decision still in the inbox after this long missed a daily run
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -301,7 +267,8 @@ const DATA = /*__DATA__*/null;
     const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
     return h.endsWith('.github.io') && seg ? h.split('.')[0] + '/' + seg : FALLBACK_REPO;
   }
-  const cfg = Object.assign({ repo: defaultRepo(), token: '' }, store.get('ga-lit-github', {}));
+  const cfg = { repo: defaultRepo() };
+  try { localStorage.removeItem('ga-lit-github'); } catch (e) {}   // drop a token saved by the earlier version
   let queue = store.get('ga-lit-queue', {});   // id -> decision, not sent yet
   let sent = store.get('ga-lit-sent', {});     // id -> { d: decision, at: ms }
   const inboxIds = new Set(papers.filter(p => p.status === 'inbox').map(p => p.id));
@@ -391,11 +358,11 @@ const DATA = /*__DATA__*/null;
       if (q) {
         decide = `<div class="decided">Queued: ${esc(describe(q))} <button data-act="undo">Undo</button></div>`;
       } else if (s && Date.now() - s.at > STALE_MS) {
-        decide = `<div class="decided stale">Sent ${esc(new Date(s.at).toLocaleString())}: ${esc(describe(s.d))}, but this page still lists it in the inbox.
-          <a href="${esc(runsUrl())}" target="_blank" rel="noopener">Check the run</a> <button data-act="requeue">Queue again</button></div>`;
+        decide = `<div class="decided stale">Sent ${esc(new Date(s.at).toLocaleString())}: ${esc(describe(s.d))}, but a daily run has passed and this page still lists it in the inbox.
+          <a href="${esc(issuesUrl())}" target="_blank" rel="noopener">Check the issues</a> <button data-act="requeue">Queue again</button></div>`;
       } else if (s) {
-        decide = `<div class="decided">Sent ${esc(new Date(s.at).toLocaleTimeString())}: ${esc(describe(s.d))}. The page updates when
-          <a href="${esc(runsUrl())}" target="_blank" rel="noopener">the run</a> finishes, usually in a minute or two.</div>`;
+        decide = `<div class="decided">Sent ${esc(new Date(s.at).toLocaleString())}: ${esc(describe(s.d))}. It is applied in the next daily run
+          (05:03 UTC) once you submit <a href="${esc(issuesUrl())}" target="_blank" rel="noopener">the issue</a>. <button data-act="requeue">Queue again</button></div>`;
       } else {
         const d = draftFor(p);
         const rels = ['core', 'adjacent', 'context'].map(r => `<option value="${r}" ${d.relevance === r ? 'selected' : ''}>${r}</option>`).join('');
@@ -433,7 +400,7 @@ const DATA = /*__DATA__*/null;
     }));
     return el;
   }
-  function runsUrl() { return 'https://github.com/' + cfg.repo + '/actions/workflows/' + WORKFLOW; }
+  function issuesUrl() { return 'https://github.com/' + cfg.repo + '/issues?q=' + encodeURIComponent('is:issue is:open in:title "' + ISSUE_TITLE + '"'); }
   function saveQueue() { store.set('ga-lit-queue', queue); store.set('ga-lit-sent', sent); }
   function wireDecision(el, p) {
     const d = draftFor(p);
@@ -463,58 +430,34 @@ const DATA = /*__DATA__*/null;
     $('tray').hidden = n === 0 && !$('tray-msg').textContent;
     $('tray-text').textContent = n ? n + (n === 1 ? ' decision' : ' decisions') + ' queued' : '';
     $('send').hidden = $('clear-queue').hidden = n === 0;
-    $('gh').textContent = cfg.token ? 'GitHub connected' : 'Connect GitHub';
-    $('gh').classList.toggle('on', !!cfg.token);
+    $('gh').href = issuesUrl();
   }
-  async function sendQueue() {
-    if (!cfg.token) { openSettings(); return; }
-    const ids = Object.keys(queue);
-    if (!ids.length) return;
-    const decisions = ids.map(id => Object.assign({ id }, queue[id]));
-    const body = JSON.stringify({ ref: 'main', inputs: { decisions: JSON.stringify(decisions) } });
-    if (body.length > 60000) { trayMsg('Too much for one send. Send part of the queue first.', true); return; }
-    $('send').disabled = true; trayMsg('Sending…');
-    try {
-      const r = await fetch('https://api.github.com/repos/' + cfg.repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
-        method: 'POST', body,
-        headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
-      });
-      if (r.ok) {
-        const at = Date.now();
-        for (const d of decisions) { const { id, ...rest } = d; sent[id] = { d: rest, at }; delete queue[id]; }
-        saveQueue();
-        trayMsg('Sent ' + decisions.length + ' to GitHub. The page updates when the run finishes.');
-      } else {
-        let detail = ''; try { detail = (await r.json()).message || ''; } catch (e) {}
-        const why = { 401: 'GitHub refused the token. It may have expired: paste a new one.',
-                      403: 'The token can\'t start workflows here. It needs Actions: Read and write on ' + cfg.repo + '.',
-                      404: 'GitHub can\'t find ' + WORKFLOW + ' in ' + cfg.repo + ', or the token can\'t see that repository.' }[r.status];
-        trayMsg((why || 'GitHub answered ' + r.status + '.') + (detail && !why ? ' ' + detail : '') + ' Nothing was sent.', true);
-      }
-    } catch (e) {
-      trayMsg('Could not reach GitHub. Check your connection. Nothing was sent.', true);
-    } finally {
-      $('send').disabled = false; render();
-    }
+  function issueUrl(decisions) {
+    const acc = decisions.filter(d => d.action === 'accept').length, rej = decisions.length - acc;
+    const title = ISSUE_TITLE + ': ' + [acc ? acc + ' accepted' : '', rej ? rej + ' rejected' : ''].filter(Boolean).join(', ');
+    const body = 'Decisions sent from the Inbox tab of the literature page. The daily Literature triage workflow applies them and closes this issue.\n\n'
+      + '```json\n[\n' + decisions.map(d => JSON.stringify(d)).join(',\n') + '\n]\n```\n';
+    return 'https://github.com/' + cfg.repo + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
   }
-  function openSettings() {
-    $('cfg-repo').value = cfg.repo; $('cfg-token').value = ''; $('cfg-msg').textContent = '';
-    $('cfg-token').placeholder = cfg.token ? 'saved, paste a new one to replace it' : 'github_pat_...';
-    if ($('settings').showModal) $('settings').showModal(); else $('settings').setAttribute('open', '');
+  function sendQueue() {
+    const all = Object.keys(queue).map(id => Object.assign({ id }, queue[id]));
+    if (!all.length) return;
+    // As many decisions as fit in one new-issue address; the rest stay queued for the next issue.
+    let n = all.length;
+    while (n > 1 && issueUrl(all.slice(0, n)).length > MAX_URL) n--;
+    const batch = all.slice(0, n), url = issueUrl(batch);
+    if (url.length > MAX_URL) { trayMsg('This decision has too much text for one issue. Shorten its summary or note.', true); return; }
+    const w = window.open(url, '_blank');
+    if (!w) { trayMsg('Your browser blocked the GitHub tab. Allow pop-ups for this page and press Send again.', true); return; }
+    try { w.opener = null; } catch (e) {}
+    const at = Date.now();
+    for (const d of batch) { const { id, ...rest } = d; sent[id] = { d: rest, at }; delete queue[id]; }
+    saveQueue();
+    const left = all.length - n;
+    trayMsg('Opened an issue on GitHub with ' + n + (n === 1 ? ' decision' : ' decisions') + '. Press Submit new issue there.'
+      + (left ? ' ' + left + ' more still queued: press Send again.' : ' The daily run applies it.'));
+    render();
   }
-  function closeSettings() { if ($('settings').close) $('settings').close(); else $('settings').removeAttribute('open'); }
-  $('gh').addEventListener('click', openSettings);
-  $('cfg-cancel').addEventListener('click', closeSettings);
-  $('cfg-save').addEventListener('click', () => {
-    const repo = $('cfg-repo').value.trim(), token = $('cfg-token').value.trim();
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) { $('cfg-msg').textContent = 'Repository must look like owner/name.'; return; }
-    if (!token && !cfg.token) { $('cfg-msg').textContent = 'Paste the token first.'; return; }
-    cfg.repo = repo; if (token) cfg.token = token;
-    store.set('ga-lit-github', cfg); closeSettings(); trayMsg(''); render();
-  });
-  $('cfg-forget').addEventListener('click', () => {
-    cfg.token = ''; store.set('ga-lit-github', { repo: cfg.repo }); closeSettings(); render();
-  });
   $('send').addEventListener('click', sendQueue);
   $('clear-queue').addEventListener('click', () => { queue = {}; saveQueue(); trayMsg(''); render(); });
 
@@ -547,7 +490,7 @@ const DATA = /*__DATA__*/null;
       list.append(card(p));
     }
     $('foot').innerHTML = state.status === 'inbox'
-      ? 'Inbox items were found by the daily sweep and scored by keyword overlap; nothing here is accepted automatically. Accept or Reject queues a decision; <b>Send to GitHub</b> applies the queue through the <code>Literature triage</code> workflow, which commits <code>papers.yaml</code> and rebuilds this page. Without a token, copy the command and run it in <code>literature/</code>.'
+      ? 'Inbox items were found by the daily sweep and scored by keyword overlap; nothing here is accepted automatically. Accept or Reject queues a decision; <b>Send as GitHub issue</b> opens a prefilled issue that you submit with your GitHub login. Once a day the <code>Literature triage</code> workflow applies the open issues, commits <code>papers.yaml</code>, rebuilds this page and closes them. Or copy the command and run it in <code>literature/</code>.'
       : 'Source of truth: <code>literature/papers.yaml</code>. Relevance <b>core</b> means geometric algebra is inside the model or method, <b>adjacent</b> means GA-related machine learning, <b>context</b> means the paper cites or benchmarks against GA models.';
   }
   $('q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); render(); });

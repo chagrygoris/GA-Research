@@ -43,7 +43,8 @@ Papers on Clifford / geometric-algebra machine learning are catalogued in [`lite
   sources for a date window), `inbox` (what awaits a decision), `accept ID --relevance core|adjacent|context
   --topics a,b --summary "..."`, `reject ID --note "..."`, `validate`, `stats`. Topic ids come from
   `literature/topics.yaml`; add a topic there before using it. `decide FILE` applies a JSON batch of such
-  decisions; it is what the page's Inbox tab sends through `.github/workflows/literature-triage.yml`.
+  decisions; `issues FILE --owner LOGIN --report OUT` applies the open "Literature triage" GitHub issues that
+  the page's Inbox tab opens, once a day in `.github/workflows/literature-triage.yml`.
 * **Before citing or surveying literature in a report**, search the database first (the browser page or
   `grep` on the YAML) and add any paper you use that is missing, with a one-line summary.
 * **Triage rules.** Relevance *core* means geometric algebra is inside the model or method; *adjacent*

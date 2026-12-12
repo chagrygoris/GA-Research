@@ -29,7 +29,7 @@ _SKELETON = (
     # outside scripts and talks to no server but api.github.com.
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; '
     'style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; '
-    'img-src data:; connect-src https://api.github.com; base-uri \'none\'; form-action \'none\'">\n'
+    'img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">\n'
     '</head>\n<body>\n{fragment}\n</body>\n</html>\n'
 )
 
