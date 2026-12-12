@@ -2,7 +2,7 @@
 
 Generated from `literature/papers.yaml` on 2026-12-12 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
 
-**292 accepted papers** (125 core, 110 adjacent, 57 context), 12 waiting in the inbox. Browse interactively: `literature/site/index.html`.
+**292 accepted papers** (125 core, 110 adjacent, 57 context), 13 waiting in the inbox. Browse interactively: `literature/site/index.html`.
 
 Relevance: **core** = geometric algebra inside the model or method; **adjacent** = GA-related machine learning or a GA method next to a learned component; **context** = cites or benchmarks against GA models without using one.
 
