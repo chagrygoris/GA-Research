@@ -295,6 +295,14 @@ part matches (learned 1.0 / 2.99 / … / 17.7 against the target's 2l + 1 = 1 / 
 target has only at degrees 7–10 (30 / 34 / 38 / 42), is 0.36 / 0.40 / 0.44 / 0.47 in the learned density: about 1 %.
 The rest of the learned density's variation along the ring sits at frequencies the target does not have.
 
+The density itself along the ring (`figures/symmetry_spectrum/i2s_l10_7gon_ring_density.png`; same checkpoint and 200
+test views): the learned density `exp f(R0·R_z(φ))`, normalised to mean 1 over the ring, against the target truncated at
+`L = 10`, `(1/7) Σ_k Σ_{l≤10} (2l+1) χ_l(φ − 2πk/7)` with `χ_l(θ) = 1 + 2 Σ_{m=1..l} cos(mθ)` the degree-`l` character,
+also normalised to mean 1. Per view the learned density has peaks (max / min ≈ 12 along the ring, median), but they are
+not at the correct turns: folded into one 51.4° period and averaged over the views it is flat to ±1 %, where the
+truncated target goes from 2.2 at a correct pose to −0.2 between two. Taking the peak on the ring as the prediction gives
+a median error of 13.7° and 56 % within 15°, the guessing level (90°/7 = 12.9°).
+
 **Result: Clifford Flow + STF track, ranks up to 10** (`chile_10pct_gatr_stf_l10`, Kaggle kernel
 `syfry5suvzovvakmuj/symsol-chile-stf-l10-rtx`, RTX Pro 6000, 40 epochs at about 104 s each, about 87 min all-in;
 32-sample final evaluation, same test views; no log-likelihood, `--no-symsol_likelihood` as in the SYMSOL I STF runs):
