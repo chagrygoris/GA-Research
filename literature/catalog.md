@@ -1,8 +1,8 @@
 # Clifford / geometric algebra deep learning: paper catalogue
 
-Generated from `literature/papers.yaml` on 2026-12-12 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
+Generated from `literature/papers.yaml` on 2026-12-13 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
 
-**292 accepted papers** (125 core, 110 adjacent, 57 context), 13 waiting in the inbox. Browse interactively: `literature/site/index.html`.
+**293 accepted papers** (126 core, 110 adjacent, 57 context), 11 waiting in the inbox. Browse interactively: `literature/site/index.html`.
 
 Relevance: **core** = geometric algebra inside the model or method; **adjacent** = GA-related machine learning or a GA method next to a learned component; **context** = cites or benchmarks against GA models without using one.
 
@@ -213,6 +213,8 @@ The Lorentz-equivariant geometric algebra transformer (L-GATr) line and other sp
 
 Image backbones, hyperspectral classification, registration, segmentation and enhancement.
 
+- **Clifford Convolutions for Optical Flow Estimation** — Reshin, Gavrilenko, Beketov. *arXiv, 2026-12-04.* [arxiv](https://arxiv.org/abs/2612.08297)
+  Optical flow estimation - prediction of apparent motion of objects in a visual scene - is one of the core problems in computer vision, with applications ranging from robotics and self-driving to frame rendering in computer graphics. Compared to classical numerical approaches, deep learning models allow to solve it with the same, if not higher, accuracy, and requiring less computational resources a — also: Robotics, driving and control learning
 - **A robust misinformation-aware image forgery detection framework using a Pseudo-Label Clifford Graph Fusion Convolutional Neural Network with Goat Optimization** *(adjacent)* — Sujatha, Premnath, Ram. *Australian Journal of Forensic Sciences, 2026-11-03.* [doi](https://doi.org/10.1080/00450618.2026.2749498)
 - **Geometric algebra enhanced twin-branch contrastive network design for few-shot hyperspectral image classification** — Zhang, Cao, Liu. *Pattern Recognition, 2026-11-01.* [doi](https://doi.org/10.1016/j.patcog.2026.113549)
   GA-enhanced twin-branch contrastive network for few-shot hyperspectral classification.
