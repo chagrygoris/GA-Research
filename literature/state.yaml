@@ -1,19 +1,5 @@
-last_run: '2026-12-13'
+last_run: '2026-12-14'
 runs:
-- date: '2026-10-27'
-  window:
-  - '2026-10-25'
-  - '2026-10-27'
-  sources:
-  - arxiv
-  - openreview
-  - crossref
-  - inspire
-  candidates: 531
-  known: 0
-  known_updated: 0
-  inbox_new: 0
-  below_threshold: 531
 - date: '2026-10-28'
   window:
   - '2026-10-20'
@@ -700,3 +686,17 @@ runs:
   known_updated: 0
   inbox_new: 0
   below_threshold: 724
+- date: '2026-12-14'
+  window:
+  - '2026-12-06'
+  - '2026-12-14'
+  sources:
+  - arxiv
+  - openreview
+  - crossref
+  - inspire
+  candidates: 728
+  known: 2
+  known_updated: 0
+  inbox_new: 0
+  below_threshold: 726
