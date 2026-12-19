@@ -1,6 +1,6 @@
 # Clifford / geometric algebra deep learning: paper catalogue
 
-Generated from `literature/papers.yaml` on 2026-12-18 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
+Generated from `literature/papers.yaml` on 2026-12-19 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
 
 **293 accepted papers** (126 core, 110 adjacent, 57 context), 13 waiting in the inbox. Browse interactively: `literature/site/index.html`.
 
