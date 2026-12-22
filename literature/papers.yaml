@@ -1,5 +1,40 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: arxiv:2612.31600
+  title: 'Two-Matrix Transformation: Post-Training Quantization for Dual-Valued Networks'
+  authors:
+  - Vasiliy Alekseev
+  - Egor Maximov
+  - Aleksandr Prutko
+  - Vadim Abronin
+  - Alexander Potemkin
+  - Mikhail Bakulin
+  - Maxim Gordeev
+  - Aleksandr Zuev
+  - Aleksei Goncharov
+  date: '2026-12-18'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2612.31600
+  topics:
+  - hypercomplex
+  status: inbox
+  relevance: null
+  summary: 'Post-training quantization is widely used to compress large neural networks, and rotation-based methods
+    such as QuaRot, SpinQuant, and FlatQuant are effective for real-valued transformer models. Dual-valued (hypercomplex)
+    networks use dual-number arithmetic for parameter efficiency, but they raise two PTQ questions that are absent
+    in real-valued models: how to define a FlatQuant-style transformati'
+  triage:
+    score: 3
+    ga_terms:
+    - hypercomplex
+    ml_context: true
+    excluded_terms: []
+    title_hit: false
+  found_by:
+  - arxiv:all:hypercomplex AND all:neural
+  added: '2026-12-22'
 - id: doi:10.3390/math14244650
   title: 'Discontinuous Control of Fractional-Order Clifford-Valued Memristive Neural Networks with Mixed Time-Varying
     Delays: Finite-Time Reaching of Anti-Synchronization and Consistency of the Smooth Approximation'
