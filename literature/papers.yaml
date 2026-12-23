@@ -1,5 +1,39 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: arxiv:2612.36508
+  title: Efficient trajectory planning of a UR5e manipulator around a single spherical obstacle with help of geometric
+    algebras
+  authors:
+  - Martin Appel
+  - Robert Grepl
+  - Jaroslav Hrdina
+  date: '2026-12-22'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2612.36508
+  topics:
+  - robotics
+  status: inbox
+  relevance: null
+  summary: This paper investigates energy-efficient trajectory planning for a UR manipulator operating in the presence
+    of a single spherical obstacle. The proposed approach focuses on minimizing the energetic demands associated
+    with obstacle avoidance while preserving smooth and collision-free manipulator motion. The obstacle is represented
+    using a simplified spherical model, enabling efficient geometric com
+  triage:
+    score: 3
+    ga_terms:
+    - conformal geometric
+    - geometric algebra
+    ml_context: true
+    excluded_terms: []
+    title_hit: true
+  found_by:
+  - arxiv:abs:"geometric algebra"
+  - arxiv:all:"conformal geometric algebra"
+  - arxiv:all:"geometric algebra"
+  - arxiv:all:"geometric algebra" AND all:transformer
+  added: '2026-12-23'
 - id: arxiv:2612.31600
   title: 'Two-Matrix Transformation: Post-Training Quantization for Dual-Valued Networks'
   authors:
