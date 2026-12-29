@@ -1,5 +1,42 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: arxiv:2612.44601
+  title: Detector-Agnostic Track Reconstruction at FCC-ee
+  authors:
+  - Andrea De Vita
+  - Patrizia Azzi
+  - Brieuc François
+  date: '2026-12-28'
+  venue: arXiv
+  venue_type: arxiv
+  links:
+    arxiv: https://arxiv.org/abs/2612.44601
+  topics:
+  - scientific-ml
+  status: inbox
+  relevance: null
+  summary: Several FCC-ee detector concepts employ gaseous tracking systems, where a low material budget and a large
+    number of measurements enable high-precision tracking, but wire-based measurements introduce a left--right ambiguity.
+    We present a detector-agnostic track reconstruction chain, implemented as Gaudi algorithms within Key4hep, designed
+    to operate across different tracking technologies, including
+  triage:
+    score: 4
+    ga_terms:
+    - gatr
+    - multivector
+    - projective geometric
+    ml_context: true
+    excluded_terms: []
+    title_hit: false
+  found_by:
+  - arxiv:abs:"geometric algebra"
+  - arxiv:all:"geometric algebra"
+  - arxiv:all:"geometric algebra" AND all:network
+  - arxiv:all:"projective geometric algebra"
+  - arxiv:all:GATr
+  - arxiv:all:multivector
+  - arxiv:all:multivectors
+  added: '2026-12-29'
 - id: arxiv:2612.36508
   title: Efficient trajectory planning of a UR5e manipulator around a single spherical obstacle with help of geometric
     algebras
@@ -197,6 +234,8 @@
   - crossref:Clifford-valued neural networks
   - crossref:Clifford algebra machine learning
   added: '2026-12-09'
+  aliases:
+  - doi:10.20944/preprints202612.0986.v2
 - id: doi:10.1007/s41478-026-01214-6
   title: $$\mu $$-weighted S-asymptotically $$(\omega ,c)$$-periodic solutions for Clifford-valued semi-linear delay
     differential equations
