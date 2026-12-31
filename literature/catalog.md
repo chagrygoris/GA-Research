@@ -1,8 +1,8 @@
 # Clifford / geometric algebra deep learning: paper catalogue
 
-Generated from `literature/papers.yaml` on 2026-12-30 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
+Generated from `literature/papers.yaml` on 2026-12-31 by `python -m ga_lit render`. Do not edit by hand; edit the YAML or use the CLI.
 
-**293 accepted papers** (126 core, 110 adjacent, 57 context), 16 waiting in the inbox. Browse interactively: `literature/site/index.html`.
+**293 accepted papers** (126 core, 110 adjacent, 57 context), 17 waiting in the inbox. Browse interactively: `literature/site/index.html`.
 
 Relevance: **core** = geometric algebra inside the model or method; **adjacent** = GA-related machine learning or a GA method next to a learned component; **context** = cites or benchmarks against GA models without using one.
 
@@ -91,7 +91,7 @@ Molecules, materials, PDE surrogates, fluids, geoscience and lattice field theor
   GA-inspired spatio-temporal learning model for reconstructing sea-level fields from incomplete observations. — also: Sequence models, language and LLM tooling
 - **CliffordIP: Clifford algebra equivariant interatomic potentials for heterogeneous catalysis** — Polat, Serpedin, Kurban, Kurban. *npj Computational Materials, 2026-08-04.* [doi](https://doi.org/10.1038/s41524-026-02259-8)
   Message-passing potential on Cl(3,0) 8-dimensional multivectors, O(3)-equivariant via Pin(3); 20-24% lower energy error on catalysis subsets of OC20 / OC22.
-- **Geometric Algebra Meets Cartesian Tensors: Higher-Order Equivariance for Interatomic Potentials** — Polat, Serpedin, Kurban, Kurban. *arXiv, 2026-06-28.* [arxiv](https://arxiv.org/abs/2606.29584)
+- **Geometric Algebra Meets Cartesian Tensors: Higher-Order Equivariance for Interatomic Potentials** — Polat, Serpedin, Kurban, Kurban. *arXiv, 2026-06-28.* [arxiv](https://arxiv.org/abs/2606.29584) · [openreview](https://openreview.net/forum?id=tob9f5tAuK)
   CliffordSTF couples Clifford multivectors to symmetric-traceless tensor tracks to fix the poor force directions of L <= 1 Clifford potentials.
 - **Geometric Algebra-Based Time Series Reconstruction of Sea Level Variability - A Case Study Along the Northeast Pacific Coast (1993-2023)** — Huang, Li, Luo, Yu et al.. *LNCS (ENGAGE 2025 proceedings), 2026-06-04.* [doi](https://doi.org/10.1007/978-3-032-22539-9_9)
   Companion case study of the GA sea-level reconstruction model. — also: Sequence models, language and LLM tooling
@@ -271,7 +271,7 @@ GA attention inside neural radiance fields and Gaussian splatting for radio prop
 
 - **A Geometric Algebra-Informed 3DGS Framework for Wireless Channel Prediction** — Shen, Enamorado, Mao, Wang. *arXiv; CVPR 2026 submission, 2026-05-18.* [arxiv](https://arxiv.org/abs/2605.19065) · [openreview](https://openreview.net/forum?id=fcXTtuAMvs)
   GAI-GS couples 3D Gaussian splatting with a GA-based attention mechanism for wireless modelling.
-- **A Geometric Algebra-informed NeRF Framework for Generalizable Wireless Channel Prediction** — Shen, Enamorado, Mao, Wang. *arXiv; IEEE INFOCOM 2026, 2026-04-13.* [arxiv](https://arxiv.org/abs/2604.11983) · [doi](https://doi.org/10.1109/infocom59046.2026.11571298)
+- **A Geometric Algebra-informed NeRF Framework for Generalizable Wireless Channel Prediction** — Shen, Enamorado, Mao, Wang. *arXiv; IEEE INFOCOM 2026, 2026-04-13.* [arxiv](https://arxiv.org/abs/2604.11983) · [doi](https://doi.org/10.1109/infocom59046.2026.11571298) · [openreview](https://openreview.net/forum?id=S1IPNv0Bwp)
   GAI-NeRF puts geometric-algebra attention over ray-object interactions inside a neural radiance field for channel prediction.
 
 ### Sequence models, language and LLM tooling

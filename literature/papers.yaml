@@ -1,5 +1,35 @@
 # Paper database of the GA-Research literature sweep. Edit by hand or with `python -m ga_lit`.
 # Field reference: literature/README.md
+- id: openreview:dLaxKsY9dW
+  title: A Possible Human-Centered Embedding Space Search in Degenerate Clifford Algebras
+  authors:
+  - Isaac Roberts
+  - Louis Mozart Kamdem Teyou
+  - Alexander Schulz
+  - N'Dah Jean Kouagou
+  - Axel-Cyrille Ngonga Ngomo
+  - Barbara Hammer
+  date: '2026-12-31'
+  venue: ESANN 2026
+  venue_type: openreview
+  links:
+    openreview: https://openreview.net/forum?id=dLaxKsY9dW
+  topics:
+  - architecture
+  status: inbox
+  relevance: null
+  summary: ''
+  triage:
+    score: 3
+    ga_terms:
+    - clifford algebra
+    ml_context: true
+    excluded_terms: []
+    title_hit: true
+  found_by:
+  - openreview:Clifford
+  - openreview:Clifford algebra
+  added: '2026-12-31'
 - id: arxiv:2612.44601
   title: Detector-Agnostic Track Reconstruction at FCC-ee
   authors:
@@ -1730,6 +1760,7 @@
   venue_type: arxiv
   links:
     arxiv: https://arxiv.org/abs/2608.21494
+    openreview: https://openreview.net/forum?id=Y5RnfFehZA
   topics: []
   status: rejected
   relevance: null
@@ -1737,7 +1768,10 @@
   found_by:
   - arxiv
   - openreview
+  - openreview:multivector
   added: 2026-10-25
+  aliases:
+  - openreview:Y5RnfFehZA
 - id: arxiv:2608.16061
   title: Assessing Parameter Redundancy in Transformers for Jet Tagging
   authors:
@@ -2117,6 +2151,7 @@
   venue_type: arxiv
   links:
     arxiv: https://arxiv.org/abs/2607.10473
+    openreview: https://openreview.net/forum?id=FEp0F9w1TV
   topics: []
   status: rejected
   relevance: null
@@ -2124,7 +2159,15 @@
   found_by:
   - websearch
   - openreview
+  - openreview:Clifford
+  - openreview:Clifford algebra
+  - openreview:geometric algebra
+  - openreview:multivector
+  - openreview:geometric product
+  - openreview:Clifford group
   added: 2026-10-25
+  aliases:
+  - openreview:FEp0F9w1TV
 - id: doi:10.3390/axioms15070523
   title: Geometric Algebra Quantum Gate Decomposition
   authors:
@@ -2249,6 +2292,7 @@
   venue_type: arxiv
   links:
     arxiv: https://arxiv.org/abs/2606.29584
+    openreview: https://openreview.net/forum?id=tob9f5tAuK
   topics:
   - scientific-ml
   status: accepted
@@ -2258,7 +2302,15 @@
   found_by:
   - arxiv
   - consensus
+  - openreview:Clifford
+  - openreview:Clifford algebra
+  - openreview:geometric algebra
+  - openreview:multivector
+  - openreview:geometric product
+  - openreview:Clifford group
   added: 2026-10-25
+  aliases:
+  - openreview:tob9f5tAuK
 - id: arxiv:2606.27420
   title: Machine learning fully hadronic events with spectral functions
   authors:
@@ -2330,7 +2382,11 @@
   - alphaxiv
   - openreview
   - inspire
+  - openreview:GATr
+  - openreview:bivector
   added: 2026-10-25
+  aliases:
+  - openreview:PcXOgryQTW
 - id: arxiv:2606.14854
   title: Event Generation with Parallel Langevin Sampling and Learned Stein Diagnostics
   authors:
@@ -2595,7 +2651,12 @@
   - arxiv
   - alphaxiv
   - openreview
+  - openreview:Clifford algebra
+  - openreview:geometric algebra
   added: 2026-10-25
+  aliases:
+  - openreview:vKAM5ZeYWD
+  - openreview:hMHY1Q0xtX
 - id: arxiv:2605.16036
   title: 'The Monte Carlo Ecosystem in High-Energy Physics: A Primer'
   authors:
@@ -2769,6 +2830,7 @@
   venue_type: arxiv
   links:
     arxiv: https://arxiv.org/abs/2604.28142
+    openreview: https://openreview.net/forum?id=4P2agPwykI
   topics: []
   status: rejected
   relevance: null
@@ -2776,7 +2838,11 @@
   found_by:
   - arxiv
   - openreview
+  - openreview:multivector
   added: 2026-10-25
+  aliases:
+  - openreview:4P2agPwykI
+  - openreview:I9b46s6L4j
 - id: arxiv:2510.14007
   title: Conditional Clifford-Steerable CNNs for PDE Modeling
   authors:
@@ -2855,6 +2921,7 @@
   links:
     arxiv: https://arxiv.org/abs/2604.11983
     doi: https://doi.org/10.1109/infocom59046.2026.11571298
+    openreview: https://openreview.net/forum?id=S1IPNv0Bwp
   topics:
   - wireless
   status: accepted
@@ -2865,7 +2932,12 @@
   - arxiv
   - alphaxiv
   - crossref
+  - openreview:Clifford algebra
+  - openreview:geometric algebra
   added: 2026-10-25
+  aliases:
+  - openreview:S1IPNv0Bwp
+  - openreview:UsYh9JvIqM
 - id: arxiv:2604.09321
   title: UHD Low-Light Image Enhancement via Real-Time Enhancement Methods with Clifford Information Fusion
   authors:
@@ -2968,7 +3040,10 @@
   - alphaxiv
   - openreview
   - survey-references
+  - openreview:multivector
   added: 2026-10-25
+  aliases:
+  - openreview:fGZltNEcCv
 - id: doi:10.21203/rs.3.rs-9244644/v1
   title: Adaptive Sphere Classification via Conformal Geometric Algebra
   authors:
@@ -3427,6 +3502,7 @@
     openreview: https://openreview.net/forum?id=TgmpQaICO2
   aliases:
   - arxiv:2608.24795
+  - openreview:TgmpQaICO2
   topics:
   - graphs
   status: accepted
@@ -3437,6 +3513,10 @@
   - arxiv
   - alphaxiv
   - openreview
+  - openreview:Clifford
+  - openreview:Clifford algebra
+  - openreview:geometric algebra
+  - openreview:Clifford group
   added: 2026-10-25
 - id: arxiv:2601.16417
   title: 'PanopTag: Simultaneously Tagging All Jets in a Particle Collision Event'
@@ -3603,6 +3683,7 @@
   venue_type: arxiv
   links:
     arxiv: https://arxiv.org/abs/2601.05200
+    openreview: https://openreview.net/forum?id=pQWT6SkyQw
   topics: []
   status: rejected
   relevance: null
@@ -3610,7 +3691,11 @@
   found_by:
   - arxiv
   - openreview
+  - openreview:multivector
   added: 2026-10-25
+  aliases:
+  - openreview:pQWT6SkyQw
+  - openreview:hTAfgXTv0K
 - id: arxiv:2601.00950
   title: How to Trust Learned Loop Amplitudes
   authors:
