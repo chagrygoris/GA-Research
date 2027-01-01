@@ -1287,6 +1287,11 @@
   found_by:
   - consensus
   - crossref
+  - crossref:Clifford algebra neural network
+  - crossref:Clifford equivariant neural
+  - crossref:Clifford convolution
+  - crossref:Clifford-valued neural networks
+  - crossref:Clifford neural
   added: 2026-10-25
 - id: doi:10.1016/j.neucom.2026.134343
   title: Exponential lag synchronization of inertial Clifford-valued neural networks with proportional delays via
